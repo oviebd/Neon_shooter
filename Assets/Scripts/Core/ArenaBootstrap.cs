@@ -10,12 +10,20 @@ namespace NeonSurvivor
     {
         private const string ChaserEnemyPrefabPath = "Assets/Prefabs/ChaserEnemy.prefab";
         private const string ShooterEnemyPrefabPath = "Assets/Prefabs/ShooterEnemy.prefab";
+        private const string SwarmlingEnemyPrefabPath = "Assets/Prefabs/SwarmlingEnemy.prefab";
+        private const string TankEnemyPrefabPath = "Assets/Prefabs/TankEnemy.prefab";
+        private const string SplitterEnemyPrefabPath = "Assets/Prefabs/SplitterEnemy.prefab";
+        private const string SplitlingEnemyPrefabPath = "Assets/Prefabs/SplitlingEnemy.prefab";
         private const string BulletPrefabPath = "Assets/Prefabs/Bullet.prefab";
         private const string XpOrbPrefabPath = "Assets/Prefabs/XpOrb.prefab";
         private const string EnemyProjectilePrefabPath = "Assets/Prefabs/EnemyProjectile.prefab";
         private const string SpawnConfigPath = "Assets/Config/DefaultSpawnConfig.asset";
         private const string ChaserConfigPath = "Assets/Config/ChaserEnemyConfig.asset";
         private const string ShooterConfigPath = "Assets/Config/ShooterEnemyConfig.asset";
+        private const string SwarmlingConfigPath = "Assets/Config/SwarmlingEnemyConfig.asset";
+        private const string TankConfigPath = "Assets/Config/TankEnemyConfig.asset";
+        private const string SplitterConfigPath = "Assets/Config/SplitterEnemyConfig.asset";
+        private const string SplitlingConfigPath = "Assets/Config/SplitlingEnemyConfig.asset";
         private const string UpgradeCardsFolderPath = "Assets/Config/Upgrades";
         private const string KillBurstTexturePath =
             "Assets/Art/kenney_particle-pack/PNG (Transparent)/spark_02.png";
@@ -24,12 +32,20 @@ namespace NeonSurvivor
 
         [SerializeField] private GameObject chaserEnemyPrefab;
         [SerializeField] private GameObject shooterEnemyPrefab;
+        [SerializeField] private GameObject swarmlingEnemyPrefab;
+        [SerializeField] private GameObject tankEnemyPrefab;
+        [SerializeField] private GameObject splitterEnemyPrefab;
+        [SerializeField] private GameObject splitlingEnemyPrefab;
         [SerializeField] private GameObject bulletPrefab;
         [SerializeField] private GameObject xpOrbPrefab;
         [SerializeField] private GameObject enemyProjectilePrefab;
         [SerializeField] private SpawnConfig spawnConfig;
         [SerializeField] private EnemyTypeConfig chaserConfig;
         [SerializeField] private EnemyTypeConfig shooterConfig;
+        [SerializeField] private EnemyTypeConfig swarmlingConfig;
+        [SerializeField] private EnemyTypeConfig tankConfig;
+        [SerializeField] private EnemyTypeConfig splitterConfig;
+        [SerializeField] private EnemyTypeConfig splitlingConfig;
         [SerializeField] private UpgradeCard[] upgradeCards;
 
         private void Awake()
@@ -72,12 +88,20 @@ namespace NeonSurvivor
             bool changed = false;
             changed |= AssignReference(force, ref chaserEnemyPrefab, ChaserEnemyPrefabPath);
             changed |= AssignReference(force, ref shooterEnemyPrefab, ShooterEnemyPrefabPath);
+            changed |= AssignReference(force, ref swarmlingEnemyPrefab, SwarmlingEnemyPrefabPath);
+            changed |= AssignReference(force, ref tankEnemyPrefab, TankEnemyPrefabPath);
+            changed |= AssignReference(force, ref splitterEnemyPrefab, SplitterEnemyPrefabPath);
+            changed |= AssignReference(force, ref splitlingEnemyPrefab, SplitlingEnemyPrefabPath);
             changed |= AssignReference(force, ref bulletPrefab, BulletPrefabPath);
             changed |= AssignReference(force, ref xpOrbPrefab, XpOrbPrefabPath);
             changed |= AssignReference(force, ref enemyProjectilePrefab, EnemyProjectilePrefabPath);
             changed |= AssignReference(force, ref spawnConfig, SpawnConfigPath);
             changed |= AssignReference(force, ref chaserConfig, ChaserConfigPath);
             changed |= AssignReference(force, ref shooterConfig, ShooterConfigPath);
+            changed |= AssignReference(force, ref swarmlingConfig, SwarmlingConfigPath);
+            changed |= AssignReference(force, ref tankConfig, TankConfigPath);
+            changed |= AssignReference(force, ref splitterConfig, SplitterConfigPath);
+            changed |= AssignReference(force, ref splitlingConfig, SplitlingConfigPath);
             changed |= AssignUpgradeCards(force);
             return changed;
         }
@@ -611,6 +635,26 @@ namespace NeonSurvivor
             if (shooterConfig != null)
             {
                 configs.Add(shooterConfig);
+            }
+
+            if (swarmlingConfig != null)
+            {
+                configs.Add(swarmlingConfig);
+            }
+
+            if (tankConfig != null)
+            {
+                configs.Add(tankConfig);
+            }
+
+            if (splitterConfig != null)
+            {
+                configs.Add(splitterConfig);
+            }
+
+            if (splitlingConfig != null)
+            {
+                configs.Add(splitlingConfig);
             }
 
             return configs.ToArray();

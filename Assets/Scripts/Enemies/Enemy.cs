@@ -11,6 +11,9 @@ namespace NeonSurvivor
         [SerializeField] private SpriteRenderer spriteRenderer;
         [SerializeField] private ChaserBehavior chaserBehavior;
         [SerializeField] private ShooterBehavior shooterBehavior;
+        [SerializeField] private SwarmlingBehavior swarmlingBehavior;
+        [SerializeField] private TankBehavior tankBehavior;
+        [SerializeField] private SplitterBehavior splitterBehavior;
         [SerializeField] private Color hitFlashColor = Color.white;
         [SerializeField] private float hitFlashDuration = 0.08f;
         [SerializeField] private string playerTag = "Player";
@@ -18,11 +21,15 @@ namespace NeonSurvivor
         private Rigidbody2D _body;
         private ObjectPool _pool;
         private ObjectPool _xpOrbPool;
+        private SpawnDirector _spawnDirector;
         private EnemyBehavior _activeBehavior;
+        private EnemyRuntimeStats _runtimeStats;
         private float _currentHealth;
         private float _contactDamage;
         private int _xpValue;
+        private float _scaleMultiplier = 1f;
         private bool _isElite;
+        private bool _canSplit;
         private float _baseScale = 1f;
         private Color _originalColor;
         private Coroutine _hitFlashCoroutine;
@@ -42,15 +49,7 @@ namespace NeonSurvivor
                 spriteRenderer = GetComponent<SpriteRenderer>();
             }
 
-            if (chaserBehavior == null)
-            {
-                chaserBehavior = GetComponent<ChaserBehavior>();
-            }
-
-            if (shooterBehavior == null)
-            {
-                shooterBehavior = GetComponent<ShooterBehavior>();
-            }
+            ResolveBehaviorReferences();
 
             CircleCollider2D collider = GetComponent<CircleCollider2D>();
             collider.isTrigger = true;
@@ -64,15 +63,21 @@ namespace NeonSurvivor
             ObjectPool xpOrbPool,
             Transform player,
             ObjectPool projectilePool,
-            bool isElite = false)
+            SpawnDirector spawnDirector,
+            bool isElite = false,
+            bool canSplit = false)
         {
             enemyType = type;
             _pool = pool;
             _xpOrbPool = xpOrbPool;
+            _spawnDirector = spawnDirector;
             _isElite = isElite;
+            _canSplit = canSplit;
+            _runtimeStats = stats;
             _currentHealth = stats.MaxHealth;
             _contactDamage = stats.ContactDamage;
             _xpValue = stats.XpValue;
+            _scaleMultiplier = stats.ScaleMultiplier;
 
             if (spriteRenderer != null)
             {
@@ -80,7 +85,7 @@ namespace NeonSurvivor
                 spriteRenderer.color = _originalColor;
             }
 
-            ApplyEliteScale(isElite);
+            ApplyScale(isElite);
             SetActiveBehavior(type, player, stats, projectilePool);
         }
 
@@ -123,8 +128,38 @@ namespace NeonSurvivor
             StopHitFlash();
             _body.linearVelocity = Vector2.zero;
             _isElite = false;
+            _canSplit = false;
+            _spawnDirector = null;
             transform.localScale = Vector3.one * _baseScale;
             EnemyManager.Instance?.Unregister(transform);
+        }
+
+        private void ResolveBehaviorReferences()
+        {
+            if (chaserBehavior == null)
+            {
+                chaserBehavior = GetComponent<ChaserBehavior>();
+            }
+
+            if (shooterBehavior == null)
+            {
+                shooterBehavior = GetComponent<ShooterBehavior>();
+            }
+
+            if (swarmlingBehavior == null)
+            {
+                swarmlingBehavior = GetComponent<SwarmlingBehavior>();
+            }
+
+            if (tankBehavior == null)
+            {
+                tankBehavior = GetComponent<TankBehavior>();
+            }
+
+            if (splitterBehavior == null)
+            {
+                splitterBehavior = GetComponent<SplitterBehavior>();
+            }
         }
 
         private void SetActiveBehavior(
@@ -135,7 +170,7 @@ namespace NeonSurvivor
         {
             if (chaserBehavior != null)
             {
-                chaserBehavior.enabled = type == EnemyType.Chaser;
+                chaserBehavior.enabled = type == EnemyType.Chaser || type == EnemyType.Splitling;
             }
 
             if (shooterBehavior != null)
@@ -143,10 +178,29 @@ namespace NeonSurvivor
                 shooterBehavior.enabled = type == EnemyType.Shooter;
             }
 
+            if (swarmlingBehavior != null)
+            {
+                swarmlingBehavior.enabled = type == EnemyType.Swarmling;
+            }
+
+            if (tankBehavior != null)
+            {
+                tankBehavior.enabled = type == EnemyType.Tank;
+            }
+
+            if (splitterBehavior != null)
+            {
+                splitterBehavior.enabled = type == EnemyType.Splitter;
+            }
+
             _activeBehavior = type switch
             {
                 EnemyType.Chaser => chaserBehavior,
                 EnemyType.Shooter => shooterBehavior,
+                EnemyType.Swarmling => swarmlingBehavior,
+                EnemyType.Tank => tankBehavior,
+                EnemyType.Splitter => splitterBehavior,
+                EnemyType.Splitling => chaserBehavior,
                 _ => chaserBehavior
             };
 
@@ -204,6 +258,12 @@ namespace NeonSurvivor
         private void Die()
         {
             Vector3 deathPosition = transform.position;
+
+            if (_canSplit && _spawnDirector != null)
+            {
+                _spawnDirector.TrySpawnSplitlings(deathPosition, _runtimeStats);
+            }
+
             VfxManager.Instance?.PlayKillBurst(deathPosition, _isElite);
             GameManager.Instance?.RegisterKill(_isElite);
             DropXpOrb();
@@ -234,14 +294,19 @@ namespace NeonSurvivor
             orb.Activate(transform.position, _xpValue, _xpOrbPool);
         }
 
-        private void ApplyEliteScale(bool isElite)
+        private void ApplyScale(bool isElite)
         {
             if (_baseScale <= 0f)
             {
                 _baseScale = transform.localScale.x;
             }
 
-            float scale = isElite ? _baseScale * 1.45f : _baseScale;
+            float scale = _baseScale * _scaleMultiplier;
+            if (isElite)
+            {
+                scale *= 1.45f;
+            }
+
             transform.localScale = Vector3.one * scale;
         }
 

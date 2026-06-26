@@ -18,6 +18,12 @@ namespace NeonSurvivor
         [SerializeField] private float spawnPadding = 1.5f;
         [SerializeField] private int maxConcurrentEnemies = 80;
 
+        [Header("Swarm Event")]
+        [SerializeField] private float swarmEventInterval = 45f;
+        [SerializeField] private int swarmMinCount = 8;
+        [SerializeField] private int swarmMaxCount = 10;
+        [SerializeField] private float swarmClusterSpreadRadius = 0.5f;
+
         [Header("Wave Stages")]
         [SerializeField] private List<WaveStage> stages = new()
         {
@@ -48,14 +54,48 @@ namespace NeonSurvivor
                 minSpawnInterval = 0.5f,
                 enemyWeights = new List<EnemyWeight>
                 {
-                    new() { enemyType = EnemyType.Chaser, weight = 0.5f },
-                    new() { enemyType = EnemyType.Shooter, weight = 0.5f }
+                    new() { enemyType = EnemyType.Chaser, weight = 0.4f },
+                    new() { enemyType = EnemyType.Shooter, weight = 0.3f },
+                    new() { enemyType = EnemyType.Swarmling, weight = 0.3f }
+                }
+            },
+            new WaveStage
+            {
+                timeThreshold = 180f,
+                spawnInterval = 1.3f,
+                spawnIntervalDecayPerSecond = 0.005f,
+                minSpawnInterval = 0.45f,
+                enemyWeights = new List<EnemyWeight>
+                {
+                    new() { enemyType = EnemyType.Chaser, weight = 0.35f },
+                    new() { enemyType = EnemyType.Shooter, weight = 0.25f },
+                    new() { enemyType = EnemyType.Swarmling, weight = 0.25f },
+                    new() { enemyType = EnemyType.Tank, weight = 0.15f }
+                }
+            },
+            new WaveStage
+            {
+                timeThreshold = 240f,
+                spawnInterval = 1.1f,
+                spawnIntervalDecayPerSecond = 0.005f,
+                minSpawnInterval = 0.4f,
+                enemyWeights = new List<EnemyWeight>
+                {
+                    new() { enemyType = EnemyType.Chaser, weight = 0.3f },
+                    new() { enemyType = EnemyType.Shooter, weight = 0.2f },
+                    new() { enemyType = EnemyType.Swarmling, weight = 0.25f },
+                    new() { enemyType = EnemyType.Tank, weight = 0.15f },
+                    new() { enemyType = EnemyType.Splitter, weight = 0.1f }
                 }
             }
         };
 
         public float SpawnPadding => spawnPadding;
         public int MaxConcurrentEnemies => maxConcurrentEnemies;
+        public float SwarmEventInterval => swarmEventInterval;
+        public int SwarmMinCount => swarmMinCount;
+        public int SwarmMaxCount => swarmMaxCount;
+        public float SwarmClusterSpreadRadius => swarmClusterSpreadRadius;
         public IReadOnlyList<WaveStage> Stages => stages;
 
         public float GetHealthMultiplier(float elapsedSeconds)

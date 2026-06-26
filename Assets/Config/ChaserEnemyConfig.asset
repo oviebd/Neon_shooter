@@ -19,6 +19,11 @@ MonoBehaviour:
   baseContactDamage: 10
   xpDrop: 1
   moveSpeed: 2.8
+  scaleMultiplier: 1
+  spawnsInCluster: 0
+  clusterMinCount: 4
+  clusterMaxCount: 6
+  clusterSpreadRadius: 0.35
   stopRange: 5.5
   shootInterval: 2
   projectileSpeed: 4

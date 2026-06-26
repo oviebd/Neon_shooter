@@ -13,12 +13,20 @@ namespace NeonSurvivor.Editor
 
         private const string ChaserEnemyPath = PrefabsFolder + "/ChaserEnemy.prefab";
         private const string ShooterEnemyPath = PrefabsFolder + "/ShooterEnemy.prefab";
+        private const string SwarmlingEnemyPath = PrefabsFolder + "/SwarmlingEnemy.prefab";
+        private const string TankEnemyPath = PrefabsFolder + "/TankEnemy.prefab";
+        private const string SplitterEnemyPath = PrefabsFolder + "/SplitterEnemy.prefab";
+        private const string SplitlingEnemyPath = PrefabsFolder + "/SplitlingEnemy.prefab";
         private const string BulletPath = PrefabsFolder + "/Bullet.prefab";
         private const string XpOrbPath = PrefabsFolder + "/XpOrb.prefab";
         private const string EnemyProjectilePath = PrefabsFolder + "/EnemyProjectile.prefab";
         private const string SpawnConfigPath = ConfigFolder + "/DefaultSpawnConfig.asset";
         private const string ChaserConfigPath = ConfigFolder + "/ChaserEnemyConfig.asset";
         private const string ShooterConfigPath = ConfigFolder + "/ShooterEnemyConfig.asset";
+        private const string SwarmlingConfigPath = ConfigFolder + "/SwarmlingEnemyConfig.asset";
+        private const string TankConfigPath = ConfigFolder + "/TankEnemyConfig.asset";
+        private const string SplitterConfigPath = ConfigFolder + "/SplitterEnemyConfig.asset";
+        private const string SplitlingConfigPath = ConfigFolder + "/SplitlingEnemyConfig.asset";
         private const string UpgradesFolder = ConfigFolder + "/Upgrades";
 
         [MenuItem("Neon Survivor/Create Missing Prefabs && Configs")]
@@ -37,6 +45,10 @@ namespace NeonSurvivor.Editor
             GameObject bulletPrefab = GetOrCreatePrefab(BulletPath, () => CreateBullet(bulletSprite));
             GameObject chaserPrefab = GetOrCreatePrefab(ChaserEnemyPath, () => CreateChaserEnemy(enemySprite));
             GameObject shooterPrefab = GetOrCreatePrefab(ShooterEnemyPath, () => CreateShooterEnemy(enemySprite));
+            GameObject swarmlingPrefab = GetOrCreatePrefab(SwarmlingEnemyPath, () => CreateSwarmlingEnemy(enemySprite));
+            GameObject tankPrefab = GetOrCreatePrefab(TankEnemyPath, () => CreateTankEnemy(enemySprite));
+            GameObject splitterPrefab = GetOrCreatePrefab(SplitterEnemyPath, () => CreateSplitterEnemy(enemySprite));
+            GameObject splitlingPrefab = GetOrCreatePrefab(SplitlingEnemyPath, () => CreateSplitlingEnemy(enemySprite));
             GameObject projectilePrefab = GetOrCreatePrefab(EnemyProjectilePath, () => CreateEnemyProjectile(bulletSprite));
             GameObject xpOrbPrefab = GetOrCreatePrefab(XpOrbPath, () => CreateXpOrb(orbSprite));
 
@@ -59,6 +71,10 @@ namespace NeonSurvivor.Editor
                 6f,
                 2,
                 2.2f);
+            EnemyTypeConfig swarmlingConfig = GetOrCreateSwarmlingConfig(swarmlingPrefab);
+            EnemyTypeConfig tankConfig = GetOrCreateTankConfig(tankPrefab);
+            EnemyTypeConfig splitterConfig = GetOrCreateSplitterConfig(splitterPrefab);
+            EnemyTypeConfig splitlingConfig = GetOrCreateSplitlingConfig(splitlingPrefab);
 
             UpgradeCard[] upgradeCards = CreateUpgradeCards(orbSprite);
 
@@ -68,12 +84,20 @@ namespace NeonSurvivor.Editor
             LinkArenaBootstrap(
                 chaserPrefab,
                 shooterPrefab,
+                swarmlingPrefab,
+                tankPrefab,
+                splitterPrefab,
+                splitlingPrefab,
                 bulletPrefab,
                 xpOrbPrefab,
                 projectilePrefab,
                 spawnConfig,
                 chaserConfig,
                 shooterConfig,
+                swarmlingConfig,
+                tankConfig,
+                splitterConfig,
+                splitlingConfig,
                 upgradeCards);
 
             ArenaSceneUiSetup.SetupArenaSceneUi();
@@ -204,6 +228,11 @@ namespace NeonSurvivor.Editor
                 return existing;
             }
 
+            if (File.Exists(path))
+            {
+                AssetDatabase.DeleteAsset(path);
+            }
+
             GameObject instance = create.Invoke();
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(instance, path);
             Object.DestroyImmediate(instance);
@@ -262,11 +291,107 @@ namespace NeonSurvivor.Editor
             return config;
         }
 
+        private static EnemyTypeConfig GetOrCreateSwarmlingConfig(GameObject prefab)
+        {
+            EnemyTypeConfig config = AssetDatabase.LoadAssetAtPath<EnemyTypeConfig>(SwarmlingConfigPath);
+            if (config == null)
+            {
+                config = ScriptableObject.CreateInstance<EnemyTypeConfig>();
+                AssetDatabase.CreateAsset(config, SwarmlingConfigPath);
+            }
+
+            SerializedObject serializedConfig = new SerializedObject(config);
+            serializedConfig.FindProperty("enemyType").enumValueIndex = (int)EnemyType.Swarmling;
+            serializedConfig.FindProperty("prefab").objectReferenceValue = prefab;
+            serializedConfig.FindProperty("spriteTint").colorValue = new Color(0.85f, 1f, 0.35f);
+            serializedConfig.FindProperty("baseHealth").floatValue = 12f;
+            serializedConfig.FindProperty("baseContactDamage").floatValue = 5f;
+            serializedConfig.FindProperty("xpDrop").intValue = 1;
+            serializedConfig.FindProperty("moveSpeed").floatValue = 4.2f;
+            serializedConfig.FindProperty("scaleMultiplier").floatValue = 1f;
+            serializedConfig.FindProperty("spawnsInCluster").boolValue = true;
+            serializedConfig.FindProperty("clusterMinCount").intValue = 4;
+            serializedConfig.FindProperty("clusterMaxCount").intValue = 6;
+            serializedConfig.FindProperty("clusterSpreadRadius").floatValue = 0.35f;
+            serializedConfig.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(config);
+            return config;
+        }
+
+        private static EnemyTypeConfig GetOrCreateTankConfig(GameObject prefab)
+        {
+            EnemyTypeConfig config = AssetDatabase.LoadAssetAtPath<EnemyTypeConfig>(TankConfigPath);
+            if (config == null)
+            {
+                config = ScriptableObject.CreateInstance<EnemyTypeConfig>();
+                AssetDatabase.CreateAsset(config, TankConfigPath);
+            }
+
+            SerializedObject serializedConfig = new SerializedObject(config);
+            serializedConfig.FindProperty("enemyType").enumValueIndex = (int)EnemyType.Tank;
+            serializedConfig.FindProperty("prefab").objectReferenceValue = prefab;
+            serializedConfig.FindProperty("spriteTint").colorValue = new Color(0.35f, 0.25f, 0.45f);
+            serializedConfig.FindProperty("baseHealth").floatValue = 120f;
+            serializedConfig.FindProperty("baseContactDamage").floatValue = 18f;
+            serializedConfig.FindProperty("xpDrop").intValue = 3;
+            serializedConfig.FindProperty("moveSpeed").floatValue = 1.4f;
+            serializedConfig.FindProperty("scaleMultiplier").floatValue = 1.3f;
+            serializedConfig.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(config);
+            return config;
+        }
+
+        private static EnemyTypeConfig GetOrCreateSplitterConfig(GameObject prefab)
+        {
+            EnemyTypeConfig config = AssetDatabase.LoadAssetAtPath<EnemyTypeConfig>(SplitterConfigPath);
+            if (config == null)
+            {
+                config = ScriptableObject.CreateInstance<EnemyTypeConfig>();
+                AssetDatabase.CreateAsset(config, SplitterConfigPath);
+            }
+
+            SerializedObject serializedConfig = new SerializedObject(config);
+            serializedConfig.FindProperty("enemyType").enumValueIndex = (int)EnemyType.Splitter;
+            serializedConfig.FindProperty("prefab").objectReferenceValue = prefab;
+            serializedConfig.FindProperty("spriteTint").colorValue = new Color(0.65f, 0.95f, 0.55f);
+            serializedConfig.FindProperty("baseHealth").floatValue = 25f;
+            serializedConfig.FindProperty("baseContactDamage").floatValue = 8f;
+            serializedConfig.FindProperty("xpDrop").intValue = 2;
+            serializedConfig.FindProperty("moveSpeed").floatValue = 2.5f;
+            serializedConfig.FindProperty("scaleMultiplier").floatValue = 1f;
+            serializedConfig.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(config);
+            return config;
+        }
+
+        private static EnemyTypeConfig GetOrCreateSplitlingConfig(GameObject prefab)
+        {
+            EnemyTypeConfig config = AssetDatabase.LoadAssetAtPath<EnemyTypeConfig>(SplitlingConfigPath);
+            if (config == null)
+            {
+                config = ScriptableObject.CreateInstance<EnemyTypeConfig>();
+                AssetDatabase.CreateAsset(config, SplitlingConfigPath);
+            }
+
+            SerializedObject serializedConfig = new SerializedObject(config);
+            serializedConfig.FindProperty("enemyType").enumValueIndex = (int)EnemyType.Splitling;
+            serializedConfig.FindProperty("prefab").objectReferenceValue = prefab;
+            serializedConfig.FindProperty("spriteTint").colorValue = new Color(0.65f, 0.95f, 0.55f);
+            serializedConfig.FindProperty("baseHealth").floatValue = 12.5f;
+            serializedConfig.FindProperty("baseContactDamage").floatValue = 8f;
+            serializedConfig.FindProperty("xpDrop").intValue = 1;
+            serializedConfig.FindProperty("moveSpeed").floatValue = 2.5f;
+            serializedConfig.FindProperty("scaleMultiplier").floatValue = 0.5f;
+            serializedConfig.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(config);
+            return config;
+        }
+
         private static GameObject CreateChaserEnemy(Sprite sprite)
         {
             GameObject enemyObject = CreateEnemyBase("ChaserEnemy", sprite, new Color(1f, 0.45f, 0.4f));
             ChaserBehavior chaser = enemyObject.AddComponent<ChaserBehavior>();
-            WireEnemy(enemyObject, EnemyType.Chaser, chaser, null);
+            WireEnemy(enemyObject, EnemyType.Chaser, chaser, null, null, null, null);
             return enemyObject;
         }
 
@@ -274,7 +399,39 @@ namespace NeonSurvivor.Editor
         {
             GameObject enemyObject = CreateEnemyBase("ShooterEnemy", sprite, new Color(0.55f, 0.65f, 1f));
             ShooterBehavior shooter = enemyObject.AddComponent<ShooterBehavior>();
-            WireEnemy(enemyObject, EnemyType.Shooter, null, shooter);
+            WireEnemy(enemyObject, EnemyType.Shooter, null, null, null, null, shooter);
+            return enemyObject;
+        }
+
+        private static GameObject CreateSwarmlingEnemy(Sprite sprite)
+        {
+            GameObject enemyObject = CreateEnemyBase("SwarmlingEnemy", sprite, new Color(0.85f, 1f, 0.35f));
+            SwarmlingBehavior swarmling = enemyObject.AddComponent<SwarmlingBehavior>();
+            WireEnemy(enemyObject, EnemyType.Swarmling, null, swarmling, null, null, null);
+            return enemyObject;
+        }
+
+        private static GameObject CreateTankEnemy(Sprite sprite)
+        {
+            GameObject enemyObject = CreateEnemyBase("TankEnemy", sprite, new Color(0.35f, 0.25f, 0.45f));
+            TankBehavior tank = enemyObject.AddComponent<TankBehavior>();
+            WireEnemy(enemyObject, EnemyType.Tank, null, null, tank, null, null);
+            return enemyObject;
+        }
+
+        private static GameObject CreateSplitterEnemy(Sprite sprite)
+        {
+            GameObject enemyObject = CreateEnemyBase("SplitterEnemy", sprite, new Color(0.65f, 0.95f, 0.55f));
+            SplitterBehavior splitter = enemyObject.AddComponent<SplitterBehavior>();
+            WireEnemy(enemyObject, EnemyType.Splitter, null, null, null, splitter, null);
+            return enemyObject;
+        }
+
+        private static GameObject CreateSplitlingEnemy(Sprite sprite)
+        {
+            GameObject enemyObject = CreateEnemyBase("SplitlingEnemy", sprite, new Color(0.65f, 0.95f, 0.55f));
+            ChaserBehavior chaser = enemyObject.AddComponent<ChaserBehavior>();
+            WireEnemy(enemyObject, EnemyType.Splitling, chaser, null, null, null, null);
             return enemyObject;
         }
 
@@ -304,6 +461,9 @@ namespace NeonSurvivor.Editor
             GameObject enemyObject,
             EnemyType type,
             ChaserBehavior chaser,
+            SwarmlingBehavior swarmling,
+            TankBehavior tank,
+            SplitterBehavior splitter,
             ShooterBehavior shooter)
         {
             Enemy enemy = enemyObject.GetComponent<Enemy>();
@@ -313,6 +473,9 @@ namespace NeonSurvivor.Editor
             serializedEnemy.FindProperty("spriteRenderer").objectReferenceValue = spriteRenderer;
             serializedEnemy.FindProperty("chaserBehavior").objectReferenceValue = chaser;
             serializedEnemy.FindProperty("shooterBehavior").objectReferenceValue = shooter;
+            serializedEnemy.FindProperty("swarmlingBehavior").objectReferenceValue = swarmling;
+            serializedEnemy.FindProperty("tankBehavior").objectReferenceValue = tank;
+            serializedEnemy.FindProperty("splitterBehavior").objectReferenceValue = splitter;
             serializedEnemy.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -405,12 +568,20 @@ namespace NeonSurvivor.Editor
         private static void LinkArenaBootstrap(
             GameObject chaserPrefab,
             GameObject shooterPrefab,
+            GameObject swarmlingPrefab,
+            GameObject tankPrefab,
+            GameObject splitterPrefab,
+            GameObject splitlingPrefab,
             GameObject bulletPrefab,
             GameObject xpOrbPrefab,
             GameObject projectilePrefab,
             SpawnConfig spawnConfig,
             EnemyTypeConfig chaserConfig,
             EnemyTypeConfig shooterConfig,
+            EnemyTypeConfig swarmlingConfig,
+            EnemyTypeConfig tankConfig,
+            EnemyTypeConfig splitterConfig,
+            EnemyTypeConfig splitlingConfig,
             UpgradeCard[] upgradeCards)
         {
             ArenaBootstrap[] bootstraps = Object.FindObjectsByType<ArenaBootstrap>(
@@ -422,12 +593,20 @@ namespace NeonSurvivor.Editor
                 SerializedObject serializedBootstrap = new SerializedObject(bootstrap);
                 serializedBootstrap.FindProperty("chaserEnemyPrefab").objectReferenceValue = chaserPrefab;
                 serializedBootstrap.FindProperty("shooterEnemyPrefab").objectReferenceValue = shooterPrefab;
+                serializedBootstrap.FindProperty("swarmlingEnemyPrefab").objectReferenceValue = swarmlingPrefab;
+                serializedBootstrap.FindProperty("tankEnemyPrefab").objectReferenceValue = tankPrefab;
+                serializedBootstrap.FindProperty("splitterEnemyPrefab").objectReferenceValue = splitterPrefab;
+                serializedBootstrap.FindProperty("splitlingEnemyPrefab").objectReferenceValue = splitlingPrefab;
                 serializedBootstrap.FindProperty("bulletPrefab").objectReferenceValue = bulletPrefab;
                 serializedBootstrap.FindProperty("xpOrbPrefab").objectReferenceValue = xpOrbPrefab;
                 serializedBootstrap.FindProperty("enemyProjectilePrefab").objectReferenceValue = projectilePrefab;
                 serializedBootstrap.FindProperty("spawnConfig").objectReferenceValue = spawnConfig;
                 serializedBootstrap.FindProperty("chaserConfig").objectReferenceValue = chaserConfig;
                 serializedBootstrap.FindProperty("shooterConfig").objectReferenceValue = shooterConfig;
+                serializedBootstrap.FindProperty("swarmlingConfig").objectReferenceValue = swarmlingConfig;
+                serializedBootstrap.FindProperty("tankConfig").objectReferenceValue = tankConfig;
+                serializedBootstrap.FindProperty("splitterConfig").objectReferenceValue = splitterConfig;
+                serializedBootstrap.FindProperty("splitlingConfig").objectReferenceValue = splitlingConfig;
                 serializedBootstrap.FindProperty("upgradeCards").arraySize = upgradeCards.Length;
                 for (int i = 0; i < upgradeCards.Length; i++)
                 {

@@ -17,6 +17,10 @@ MonoBehaviour:
   scaleTimeDivisor: 60
   spawnPadding: 1.5
   maxConcurrentEnemies: 80
+  swarmEventInterval: 45
+  swarmMinCount: 8
+  swarmMaxCount: 10
+  swarmClusterSpreadRadius: 0.5
   stages:
   - timeThreshold: 0
     spawnInterval: 2.5
@@ -40,6 +44,36 @@ MonoBehaviour:
     minSpawnInterval: 0.5
     enemyWeights:
     - enemyType: 0
-      weight: 0.5
+      weight: 0.4
     - enemyType: 1
-      weight: 0.5
+      weight: 0.3
+    - enemyType: 2
+      weight: 0.3
+  - timeThreshold: 180
+    spawnInterval: 1.3
+    spawnIntervalDecayPerSecond: 0.005
+    minSpawnInterval: 0.45
+    enemyWeights:
+    - enemyType: 0
+      weight: 0.35
+    - enemyType: 1
+      weight: 0.25
+    - enemyType: 2
+      weight: 0.25
+    - enemyType: 3
+      weight: 0.15
+  - timeThreshold: 240
+    spawnInterval: 1.1
+    spawnIntervalDecayPerSecond: 0.005
+    minSpawnInterval: 0.4
+    enemyWeights:
+    - enemyType: 0
+      weight: 0.3
+    - enemyType: 1
+      weight: 0.2
+    - enemyType: 2
+      weight: 0.25
+    - enemyType: 3
+      weight: 0.15
+    - enemyType: 4
+      weight: 0.1

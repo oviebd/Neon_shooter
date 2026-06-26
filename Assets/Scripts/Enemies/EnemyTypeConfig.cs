@@ -19,6 +19,13 @@ namespace NeonSurvivor
 
         [Header("Movement")]
         [SerializeField] private float moveSpeed = 2.5f;
+        [SerializeField] private float scaleMultiplier = 1f;
+
+        [Header("Swarmling Cluster")]
+        [SerializeField] private bool spawnsInCluster;
+        [SerializeField] private int clusterMinCount = 4;
+        [SerializeField] private int clusterMaxCount = 6;
+        [SerializeField] private float clusterSpreadRadius = 0.35f;
 
         [Header("Shooter")]
         [SerializeField] private float stopRange = 5.5f;
@@ -29,6 +36,10 @@ namespace NeonSurvivor
         public EnemyType Type => enemyType;
         public GameObject Prefab => prefab;
         public Color SpriteTint => spriteTint;
+        public bool SpawnsInCluster => spawnsInCluster;
+        public int ClusterMinCount => clusterMinCount;
+        public int ClusterMaxCount => clusterMaxCount;
+        public float ClusterSpreadRadius => clusterSpreadRadius;
 
         public EnemyRuntimeStats GetRuntimeStats(SpawnConfig spawnConfig, float elapsedSeconds)
         {
@@ -44,7 +55,8 @@ namespace NeonSurvivor
                 ShootInterval = shootInterval,
                 ProjectileSpeed = projectileSpeed,
                 ProjectileDamage = projectileDamage * damageMultiplier,
-                XpValue = xpDrop
+                XpValue = xpDrop,
+                ScaleMultiplier = scaleMultiplier
             };
         }
     }

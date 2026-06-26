@@ -21,13 +21,17 @@ namespace NeonSurvivor
         [SerializeField] private int enemyPrewarmCount = 24;
         [SerializeField] private Transform poolRoot;
 
+        [Header("Elite")]
+        [SerializeField] private float eliteSpawnInterval = 90f;
+
         private readonly Dictionary<EnemyType, EnemyTypeConfig> _typeLookup = new();
         private readonly Dictionary<EnemyType, ObjectPool> _enemyPools = new();
 
         private ObjectPool _xpOrbPool;
         private ObjectPool _projectilePool;
         private float _spawnTimer;
-        private float _eliteSpawnTimer = 90f;
+        private float _eliteSpawnTimer;
+        private float _swarmEventTimer;
         private bool _isConfigured;
 
         private void Awake()
@@ -44,6 +48,7 @@ namespace NeonSurvivor
 
             float elapsed = GetElapsedTime();
             TickEliteSpawn(elapsed);
+            TickSwarmEvent(elapsed);
             _spawnTimer -= Time.deltaTime;
             if (_spawnTimer > 0f)
             {
@@ -97,7 +102,49 @@ namespace NeonSurvivor
             BuildTypeLookup();
             CreatePools();
             ResetSpawnTimer();
+            _eliteSpawnTimer = eliteSpawnInterval;
+            _swarmEventTimer = spawnConfig != null ? spawnConfig.SwarmEventInterval : 45f;
             _isConfigured = true;
+        }
+
+        public void TrySpawnSplitlings(Vector3 position, EnemyRuntimeStats parentStats)
+        {
+            if (!_typeLookup.TryGetValue(EnemyType.Splitling, out EnemyTypeConfig splitlingConfig))
+            {
+                return;
+            }
+
+            if (!_enemyPools.TryGetValue(EnemyType.Splitling, out ObjectPool pool))
+            {
+                return;
+            }
+
+            float elapsed = GetElapsedTime();
+            EnemyRuntimeStats splitStats = parentStats;
+            splitStats.MaxHealth *= 0.5f;
+            splitStats.ScaleMultiplier *= 0.5f;
+            splitStats.XpValue = Mathf.Max(1, Mathf.RoundToInt(splitStats.XpValue * 0.5f));
+
+            for (int i = 0; i < 2; i++)
+            {
+                if (EnemyManager.Instance != null &&
+                    EnemyManager.Instance.ActiveCount >= spawnConfig.MaxConcurrentEnemies)
+                {
+                    break;
+                }
+
+                float angle = i * Mathf.PI + Random.Range(-0.4f, 0.4f);
+                Vector2 offset = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 0.25f;
+                SpawnEnemyAt(
+                    EnemyType.Splitling,
+                    splitlingConfig,
+                    pool,
+                    position + (Vector3)offset,
+                    splitStats,
+                    elapsed,
+                    isElite: false,
+                    canSplit: false);
+            }
         }
 
         private void ResolveReferences()
@@ -157,6 +204,12 @@ namespace NeonSurvivor
             {
                 if (typeConfig == null || typeConfig.Prefab == null)
                 {
+                    if (typeConfig != null)
+                    {
+                        Debug.LogWarning(
+                            $"{nameof(SpawnDirector)} skipped pool for {typeConfig.Type}: prefab is not assigned on {typeConfig.name}.");
+                    }
+
                     continue;
                 }
 
@@ -236,24 +289,70 @@ namespace NeonSurvivor
                 return false;
             }
 
+            Vector3 spawnPosition = GetOffscreenSpawnPosition();
+            int spawnCount = 1;
+
+            if (!isElite && typeConfig.SpawnsInCluster)
+            {
+                spawnCount = Random.Range(typeConfig.ClusterMinCount, typeConfig.ClusterMaxCount + 1);
+            }
+
+            bool anySpawned = false;
+            for (int i = 0; i < spawnCount; i++)
+            {
+                if (EnemyManager.Instance != null &&
+                    EnemyManager.Instance.ActiveCount >= spawnConfig.MaxConcurrentEnemies)
+                {
+                    break;
+                }
+
+                Vector3 offset = Vector3.zero;
+                if (spawnCount > 1)
+                {
+                    Vector2 spread = Random.insideUnitCircle * typeConfig.ClusterSpreadRadius;
+                    offset = new Vector3(spread.x, spread.y, 0f);
+                }
+
+                EnemyRuntimeStats stats = typeConfig.GetRuntimeStats(spawnConfig, elapsedSeconds);
+                if (isElite)
+                {
+                    stats.MaxHealth *= 2.5f;
+                    stats.ContactDamage *= 1.5f;
+                    stats.XpValue = Mathf.RoundToInt(stats.XpValue * 2f);
+                }
+
+                anySpawned |= SpawnEnemyAt(
+                    type,
+                    typeConfig,
+                    pool,
+                    spawnPosition + offset,
+                    stats,
+                    elapsedSeconds,
+                    isElite,
+                    canSplit: type == EnemyType.Splitter);
+            }
+
+            return anySpawned;
+        }
+
+        private bool SpawnEnemyAt(
+            EnemyType type,
+            EnemyTypeConfig typeConfig,
+            ObjectPool pool,
+            Vector3 position,
+            EnemyRuntimeStats stats,
+            float elapsedSeconds,
+            bool isElite,
+            bool canSplit)
+        {
             Enemy enemy = pool.Get<Enemy>();
             if (enemy == null)
             {
                 return false;
             }
 
-            EnemyRuntimeStats stats = typeConfig.GetRuntimeStats(spawnConfig, elapsedSeconds);
-            if (isElite)
-            {
-                stats.MaxHealth *= 2.5f;
-                stats.ContactDamage *= 1.5f;
-                stats.XpValue = Mathf.RoundToInt(stats.XpValue * 2f);
-            }
-
-            Vector3 spawnPosition = GetOffscreenSpawnPosition();
-
             enemy.transform.SetParent(null, true);
-            enemy.transform.position = spawnPosition;
+            enemy.transform.position = position;
             enemy.Configure(
                 type,
                 stats,
@@ -262,7 +361,9 @@ namespace NeonSurvivor
                 _xpOrbPool,
                 player,
                 _projectilePool,
-                isElite);
+                this,
+                isElite,
+                canSplit);
 
             return true;
         }
@@ -275,8 +376,65 @@ namespace NeonSurvivor
                 return;
             }
 
-            _eliteSpawnTimer = 90f;
+            _eliteSpawnTimer = eliteSpawnInterval;
             TrySpawnEnemy(elapsedSeconds, isElite: true);
+        }
+
+        private void TickSwarmEvent(float elapsedSeconds)
+        {
+            if (spawnConfig == null)
+            {
+                return;
+            }
+
+            _swarmEventTimer -= Time.deltaTime;
+            if (_swarmEventTimer > 0f)
+            {
+                return;
+            }
+
+            _swarmEventTimer = spawnConfig.SwarmEventInterval;
+            SpawnSwarmBurst(elapsedSeconds);
+        }
+
+        private void SpawnSwarmBurst(float elapsedSeconds)
+        {
+            if (!_typeLookup.TryGetValue(EnemyType.Swarmling, out EnemyTypeConfig typeConfig))
+            {
+                return;
+            }
+
+            if (!_enemyPools.TryGetValue(EnemyType.Swarmling, out ObjectPool pool))
+            {
+                return;
+            }
+
+            int count = Random.Range(spawnConfig.SwarmMinCount, spawnConfig.SwarmMaxCount + 1);
+            Vector3 spawnPosition = GetOffscreenSpawnPosition();
+            float spreadRadius = spawnConfig.SwarmClusterSpreadRadius;
+
+            for (int i = 0; i < count; i++)
+            {
+                if (EnemyManager.Instance != null &&
+                    EnemyManager.Instance.ActiveCount >= spawnConfig.MaxConcurrentEnemies)
+                {
+                    break;
+                }
+
+                Vector2 spread = Random.insideUnitCircle * spreadRadius;
+                Vector3 offset = new Vector3(spread.x, spread.y, 0f);
+                EnemyRuntimeStats stats = typeConfig.GetRuntimeStats(spawnConfig, elapsedSeconds);
+
+                SpawnEnemyAt(
+                    EnemyType.Swarmling,
+                    typeConfig,
+                    pool,
+                    spawnPosition + offset,
+                    stats,
+                    elapsedSeconds,
+                    isElite: false,
+                    canSplit: false);
+            }
         }
 
         private EnemyType PickEnemyType(float elapsedSeconds)
@@ -290,7 +448,9 @@ namespace NeonSurvivor
             float totalWeight = 0f;
             foreach (EnemyWeight entry in stage.enemyWeights)
             {
-                if (entry.weight <= 0f || !_typeLookup.ContainsKey(entry.enemyType))
+                if (entry.weight <= 0f ||
+                    !_typeLookup.ContainsKey(entry.enemyType) ||
+                    !_enemyPools.ContainsKey(entry.enemyType))
                 {
                     continue;
                 }
@@ -308,7 +468,9 @@ namespace NeonSurvivor
 
             foreach (EnemyWeight entry in stage.enemyWeights)
             {
-                if (entry.weight <= 0f || !_typeLookup.ContainsKey(entry.enemyType))
+                if (entry.weight <= 0f ||
+                    !_typeLookup.ContainsKey(entry.enemyType) ||
+                    !_enemyPools.ContainsKey(entry.enemyType))
                 {
                     continue;
                 }

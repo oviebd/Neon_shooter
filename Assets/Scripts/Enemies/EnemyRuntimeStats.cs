@@ -10,5 +10,6 @@ namespace NeonSurvivor
         public float ProjectileSpeed;
         public float ProjectileDamage;
         public int XpValue;
+        public float ScaleMultiplier;
     }
 }

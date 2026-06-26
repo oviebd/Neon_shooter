@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e1f2a3b4c5d6478901234567890abc32, type: 3}
+  m_Name: SplitterEnemyConfig
+  m_EditorClassIdentifier: Assembly-CSharp::NeonSurvivor.EnemyTypeConfig
+  enemyType: 4
+  prefab: {fileID: 760000001, guid: 1f2a3b4c5d6e7488990abcdef1234567, type: 3}
+  spriteTint: {r: 0.65, g: 0.95, b: 0.55, a: 1}
+  baseHealth: 25
+  baseContactDamage: 8
+  xpDrop: 2
+  moveSpeed: 2.5
+  scaleMultiplier: 1
+  spawnsInCluster: 0
+  clusterMinCount: 4
+  clusterMaxCount: 6
+  clusterSpreadRadius: 0.35
+  stopRange: 5.5
+  shootInterval: 2
+  projectileSpeed: 4
+  projectileDamage: 8
