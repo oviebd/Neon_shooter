@@ -22,6 +22,7 @@ namespace NeonSurvivor
         private Joystick _joystick;
         private Vector2 _lastFacingDirection = Vector2.up;
         private float _speedMultiplier = 1f;
+        private float _burstSpeedMultiplier = 1f;
 
         public Vector2 LastFacingDirection => _lastFacingDirection.sqrMagnitude > 0.001f
             ? _lastFacingDirection
@@ -30,6 +31,11 @@ namespace NeonSurvivor
         public void SetSpeedMultiplier(float multiplier)
         {
             _speedMultiplier = Mathf.Max(multiplier, 0.01f);
+        }
+
+        public void SetBurstSpeedMultiplier(float multiplier)
+        {
+            _burstSpeedMultiplier = Mathf.Max(multiplier, 1f);
         }
 
         private void Awake()
@@ -73,7 +79,7 @@ namespace NeonSurvivor
                 _lastFacingDirection = input;
             }
 
-            _rigidbody.linearVelocity = input * moveSpeed * _speedMultiplier;
+            _rigidbody.linearVelocity = input * moveSpeed * _speedMultiplier * _burstSpeedMultiplier;
         }
 
         private Vector2 ReadInput()

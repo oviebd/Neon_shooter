@@ -46,6 +46,7 @@ namespace NeonSurvivor
             Transform player = FindPlayer();
             EnsurePlayerHealth(player);
             EnsurePlayerStats(player);
+            EnsurePlayerAbilities(player);
             EnsureArenaUi();
             ClearLegacyEnemies();
             EnsurePlayerCombat(player);
@@ -226,11 +227,78 @@ namespace NeonSurvivor
                 player.GetComponent<PlayerHealth>());
         }
 
+        private static void EnsurePlayerAbilities(Transform player)
+        {
+            if (player == null)
+            {
+                return;
+            }
+
+            if (player.GetComponent<DashAbility>() == null)
+            {
+                player.gameObject.AddComponent<DashAbility>();
+            }
+
+            ShieldBubbleAbility shield = player.GetComponent<ShieldBubbleAbility>();
+            if (shield == null)
+            {
+                shield = player.gameObject.AddComponent<ShieldBubbleAbility>();
+            }
+
+#if UNITY_EDITOR
+            Sprite shieldSprite = LoadKenneyCircleSprite();
+            shield.Configure(shieldSprite);
+#endif
+        }
+
+        private static Sprite LoadKenneyCircleSprite()
+        {
+#if UNITY_EDITOR
+            const string path = "Assets/Art/kenney_particle-pack/PNG (Transparent)/circle_05.png";
+            UnityEngine.Object[] assets = AssetDatabase.LoadAllAssetsAtPath(path);
+            foreach (UnityEngine.Object asset in assets)
+            {
+                if (asset is Sprite sprite)
+                {
+                    return sprite;
+                }
+            }
+#endif
+            return null;
+        }
+
+        private static void EnsureAbilityHud(Canvas canvas)
+        {
+            if (canvas == null)
+            {
+                return;
+            }
+
+            AbilityHud existing = canvas.GetComponentInChildren<AbilityHud>(true);
+            if (existing != null)
+            {
+                existing.Build(canvas);
+                return;
+            }
+
+            var hudObject = new GameObject("AbilityHud");
+            hudObject.transform.SetParent(canvas.transform, false);
+            RectTransform hudRect = hudObject.AddComponent<RectTransform>();
+            hudRect.anchorMin = Vector2.zero;
+            hudRect.anchorMax = Vector2.one;
+            hudRect.offsetMin = Vector2.zero;
+            hudRect.offsetMax = Vector2.zero;
+
+            AbilityHud abilityHud = hudObject.AddComponent<AbilityHud>();
+            abilityHud.Build(canvas);
+        }
+
         private void EnsureArenaUi()
         {
             Canvas canvas = FindFirstObjectByType<Canvas>();
             EnsureLevelUpUi(canvas);
             EnsureGameHud(canvas);
+            EnsureAbilityHud(canvas);
             EnsureGameOverUi(canvas);
             EnsureScreenFlash(canvas);
         }

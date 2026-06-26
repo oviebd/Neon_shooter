@@ -142,6 +142,13 @@ namespace NeonSurvivor.Editor
                     "Unlock rotating blades around you",
                     UpgradeEffectType.UnlockOrbitBlades,
                     0f,
+                    fallbackIcon),
+                GetOrCreateUpgradeCard(
+                    UpgradesFolder + "/IronSkin.asset",
+                    "Iron Skin",
+                    "Flat damage reduction +5",
+                    UpgradeEffectType.DamageReduction,
+                    5f,
                     fallbackIcon)
             };
         }

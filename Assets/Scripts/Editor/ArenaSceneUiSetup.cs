@@ -20,10 +20,16 @@ namespace NeonSurvivor.Editor
 
             EnsurePlayerStats();
             GameHud hud = EnsureGameHud(canvas);
+            AbilityHud abilityHud = EnsureAbilityHud(canvas);
             LevelUpUI levelUpUi = EnsureLevelUpUi(canvas);
             EnsureGameOverUi(canvas);
             EnsureScreenFlash(canvas);
             LinkUpgradeCards(levelUpUi);
+
+            if (abilityHud != null)
+            {
+                EditorUtility.SetDirty(abilityHud);
+            }
 
             if (hud != null)
             {
@@ -137,6 +143,29 @@ namespace NeonSurvivor.Editor
             GameHud hud = hudObject.AddComponent<GameHud>();
             hud.Bind(levelText, xpText, barFill);
             return hud;
+        }
+
+        private static AbilityHud EnsureAbilityHud(Canvas canvas)
+        {
+            AbilityHud existing = canvas.GetComponentInChildren<AbilityHud>(true);
+            if (existing != null)
+            {
+                existing.Build(canvas);
+                return existing;
+            }
+
+            var hudObject = new GameObject("AbilityHud");
+            Undo.RegisterCreatedObjectUndo(hudObject, "Create AbilityHud");
+            hudObject.transform.SetParent(canvas.transform, false);
+            RectTransform hudRect = hudObject.AddComponent<RectTransform>();
+            hudRect.anchorMin = Vector2.zero;
+            hudRect.anchorMax = Vector2.one;
+            hudRect.offsetMin = Vector2.zero;
+            hudRect.offsetMax = Vector2.zero;
+
+            AbilityHud abilityHud = hudObject.AddComponent<AbilityHud>();
+            abilityHud.Build(canvas);
+            return abilityHud;
         }
 
         private static LevelUpUI EnsureLevelUpUi(Canvas canvas)

@@ -9,6 +9,7 @@ namespace NeonSurvivor
         PickupRadius,
         CritChance,
         UnlockShotgun,
-        UnlockOrbitBlades
+        UnlockOrbitBlades,
+        DamageReduction
     }
 }

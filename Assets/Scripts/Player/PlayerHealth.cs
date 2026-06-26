@@ -14,6 +14,7 @@ namespace NeonSurvivor
 
         public event Action OnDamaged;
         public event Action OnDeath;
+        public event Func<float, bool> OnDamageIntercepted;
 
         public float CurrentHealth => _currentHealth;
         public float MaxHealth => maxHealth + _maxHealthBonus;
@@ -49,6 +50,16 @@ namespace NeonSurvivor
             _invincibilityTimer -= Time.deltaTime;
         }
 
+        public void GrantInvincibility(float duration)
+        {
+            if (duration <= 0f)
+            {
+                return;
+            }
+
+            _invincibilityTimer = Mathf.Max(_invincibilityTimer, duration);
+        }
+
         public void TakeDamage(float damage)
         {
             if (IsInvincible || IsDead || damage <= 0f || !GameManager.IsGameplayActive)
@@ -56,7 +67,19 @@ namespace NeonSurvivor
                 return;
             }
 
-            _currentHealth = Mathf.Max(0f, _currentHealth - damage);
+            if (TryInterceptDamage(damage))
+            {
+                return;
+            }
+
+            float reduction = PlayerStats.Instance != null ? PlayerStats.Instance.DamageReduction : 0f;
+            float finalDamage = Mathf.Max(0f, damage - reduction);
+            if (finalDamage <= 0f)
+            {
+                return;
+            }
+
+            _currentHealth = Mathf.Max(0f, _currentHealth - finalDamage);
             _invincibilityTimer = invincibilityDuration;
             OnDamaged?.Invoke();
 
@@ -64,6 +87,24 @@ namespace NeonSurvivor
             {
                 HandleDeath();
             }
+        }
+
+        private bool TryInterceptDamage(float damage)
+        {
+            if (OnDamageIntercepted == null)
+            {
+                return false;
+            }
+
+            foreach (Delegate handler in OnDamageIntercepted.GetInvocationList())
+            {
+                if (handler is Func<float, bool> intercept && intercept(damage))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public void Revive(float healthFraction = 0.5f)

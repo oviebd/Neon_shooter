@@ -22,6 +22,7 @@ namespace NeonSurvivor
         private float _maxHealthBonus;
         private float _pickupRadiusBonus;
         private float _critChance;
+        private float _damageReduction;
         private bool _hasShotgun;
         private bool _hasOrbitBlades;
 
@@ -40,6 +41,7 @@ namespace NeonSurvivor
         public float MaxHealthBonus => _maxHealthBonus;
         public float PickupRadius => basePickupRadius + _pickupRadiusBonus;
         public float CritChance => _critChance;
+        public float DamageReduction => _damageReduction;
         public bool HasShotgun => _hasShotgun;
         public bool HasOrbitBlades => _hasOrbitBlades;
 
@@ -126,6 +128,9 @@ namespace NeonSurvivor
                 case UpgradeEffectType.UnlockOrbitBlades:
                     _hasOrbitBlades = true;
                     PlayerWeaponManager.Instance?.UnlockOrbitBlades();
+                    break;
+                case UpgradeEffectType.DamageReduction:
+                    _damageReduction += card.Value;
                     break;
             }
 
