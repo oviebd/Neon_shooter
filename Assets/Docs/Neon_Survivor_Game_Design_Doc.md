@@ -1,254 +1,281 @@
-# Neon Survivor — Full Game Design Document
+# Neon Survivor — Full Game Design Document (v2)
 **Platform:** Unity3D (2D mode) → iOS & Android
 **Genre:** Top-down bullet-hell survivor (Vampire Survivors / Soul Knight style)
 **Build tool:** Cursor
-**Target build time:** 5–8 hours
+**Status:** Core loop implemented and playable. This version reflects the original vision PLUS the post-MVP polish pass (abilities, enemy variety, juice, weapon depth, retention hooks).
+
+> Status tags used throughout: ✅ Implemented | 🔜 Planned (next build pass) | 💤 Backlog (later content drop)
 
 ---
 
-## 1. Core Gameplay Loop
+## 1. Core Gameplay Loop ✅
 
 1. Player drops into an open arena.
 2. Enemies spawn continuously from off-screen edges and close in.
 3. Player auto-fires at the nearest/closest enemies (no manual aiming — keeps mobile controls simple).
-4. Player kills enemies → enemies drop XP orbs → player levels up → picks 1 of 3 random upgrades (weapon or passive).
-5. Difficulty escalates automatically over time (more enemies, tougher enemies, faster spawns).
-6. Run ends when player HP hits 0. Final score = survival time + kill count.
-7. Loop resets — player tries to beat their best time/score (this is the "competitive" hook: global leaderboard).
+4. Player kills enemies → enemies drop XP orbs → player levels up → picks 1 of 3 random upgrades.
+5. Difficulty escalates automatically over time (more enemies, tougher enemies, faster spawns, periodic swarm events).
+6. Run ends when player HP hits 0. Final score = survival time + kill count, compared against stored best run.
+7. Loop resets — player tries to beat their best time/score (competitive hook: local high score, leaderboard later).
 
-This is a **session-based infinite game** — there's no fixed "end," only how long you survive. That's what makes it buildable in one scene with no level design.
+Session-based, infinite, one arena, no level design — difficulty comes from data-driven spawn logic, not hand-built content.
 
 ---
 
 ## 2. Player Mechanics
 
-### Movement
-- **Virtual joystick** (left thumb, fixed or floating position) controls 8-directional movement.
-- Movement uses `Rigidbody2D.velocity` set from joystick input vector, normalized.
-- No acceleration curve needed for v1 — instant velocity is fine and feels responsive on mobile.
+### Movement ✅
+- Virtual joystick (left thumb), 8-directional, `Rigidbody2D.linearVelocity`, no acceleration curve.
+- Keyboard fallback (WASD/arrows) for editor testing.
+- `LastFacingDirection` tracked as fallback aim direction when no enemies in range.
 
-### Aiming / Shooting
-- **Fully automatic.** Player never aims manually — this is critical for mobile UX and also cuts dev time roughly in half (no need for a second analog stick or tap-to-aim system).
-- Weapon auto-targets the nearest enemy (or fires in last-moved direction if no enemies in range, for weapons like orbiting blades).
-- This is the same control scheme as Vampire Survivors / Brotato — proven to work great on touchscreens.
+### Aiming / Shooting ✅
+- Fully automatic — weapons target nearest enemy within range, or fire in last-moved direction if no target.
 
-### Dodge / Ability Button
-- Single button, bottom-right of screen.
-- Default ability: **Dash** — short burst of speed + 0.3s invincibility, on a cooldown (starts ~3s, can be upgraded to reduce cooldown).
-- This is the only "skill-based" input besides movement, which keeps the control surface minimal but still gives competitive players something to master (dodging bullet patterns).
+### Active Abilities — Player Skill Expression
+| Ability | Status | Behavior |
+|---|---|---|
+| **Dash** | 🔜 | Speed burst + 0.3s invincibility, 3s cooldown, bottom-right button, trail VFX on activation |
+| **Shield Bubble** | 🔜 | Absorbs next 2 hits, 8s recharge, visible shield sprite/particle while charged |
+| **Freeze Nova** | 💤 | Periodic AoE pulse that slows nearby enemies — backlog content-drop ability |
+| **Drone Companion** | 💤 | Small orbiting bot that auto-fires independently — backlog content-drop ability |
 
-### Health & Death
-- HP bar at top of screen.
-- Player takes contact damage from enemies and gets hit by enemy projectiles.
-- Brief invincibility frames (~0.5s) after taking damage so players aren't melted instantly in a crowd.
-- Death triggers Game Over screen with stats + "watch ad to revive" option (see monetization).
+Two active abilities (Dash + Shield) give the player real moment-to-moment decisions beyond movement, without overloading the touch UI (one ability button area, two cooldown icons).
+
+### Health & Damage ✅ (Armor 🔜)
+- Max HP: 100. Damage from enemy contact + enemy projectiles.
+- Invincibility frames ~0.5s after taking damage.
+- 🔜 **Armor passive** ("Iron Skin" upgrade card): flat damage reduction, applied before HP subtraction.
+- On death: pauses game, shows Game Over UI.
+- Revive: one per run at 50% HP via rewarded ad hook (SDK not wired yet).
 
 ---
 
 ## 3. Weapon System
 
-Player starts with **one weapon** and unlocks more through level-up choices. Each weapon levels up independently (Lv1–5), and reaching max level on certain combos can "evolve" into a stronger version (this is optional polish — can be cut if time is tight).
+Weapons inherit from abstract `Weapon` base class. Cooldown-based firing, stats modified by `PlayerStats` (fire rate, damage, crit chance multipliers).
 
-| Weapon | Behavior | Visual identity |
-|---|---|---|
-| **Pulse Pistol** (starter) | Single shot at nearest enemy, fast fire rate | Cyan bullet, small muzzle flash |
-| **Shotgun Blast** | 5-pellet spread, short range, high damage | Orange spread, big knockback |
-| **SMG Spray** | Very fast fire rate, low damage per hit | Yellow tracer bullets |
-| **Orbit Blades** | 2–4 blades rotate continuously around player, damage on contact | Purple spinning glow blades |
-| **Homing Missiles** | Slow fire rate, missiles curve toward enemies | Red trail + small explosion on impact |
-| **Chain Lightning** | Bolt jumps between up to 3 enemies | Bright white/blue arc, screen-flash on chain |
-| **Laser Beam** | Continuous beam that pierces through enemies in a line | Bloom-heavy red/green beam |
+| Weapon | Status | Behavior | Notes |
+|---|---|---|---|
+| **Pulse Gun** (starter) | ✅ | 2.5 shots/sec, 10 dmg, range 20, single cyan bullet | Always active |
+| **Shotgun** | ✅ → 🔜 leveling | 1.1 shots/sec, 7 dmg/pellet, 5 pellets, 35° spread, range 12 | 🔜 convert from binary unlock to Lv1–3 (more pellets/damage per level) |
+| **Orbit Blades** | ✅ → 🔜 leveling | 9 dmg, 2 blades, radius 1.2, 180°/s, 0.35s hit cooldown/enemy | 🔜 Lv1–3 (more blades/damage per level) |
+| **Homing Missiles** | 🔜 | ~0.6 shots/sec, missile curves toward nearest enemy each frame, AoE explosion on impact | New — high "wow factor" for screenshots |
+| **Chain Lightning** | 🔜 | Hits nearest enemy, arcs to up to 2 more within radius, LineRenderer flash fade ~0.15s | New — most visually distinct weapon |
+| SMG Spray | 💤 | Very fast fire rate, low damage per hit | Backlog content drop |
+| Laser Beam | 💤 | Continuous piercing beam, bloom-heavy | Backlog content drop |
+| Weapon evolution (max-level combo upgrades) | 💤 | Stretch goal, not in current build pass | Backlog |
 
-**Build scope note:** For the 5–8 hour version, ship with **3 weapons** (Pulse Pistol, Shotgun, Orbit Blades) — these three demonstrate three distinct visual/behavioral patterns (single-target, spread, area-around-player) and are the cheapest to implement. Add the rest post-launch as "new weapon" content drops (this also feeds your subscription model — see Section 8).
+**Weapon Manager:** Pulse Gun always active; others unlock via level-up cards, then level up further on repeat picks once the leveling system (🔜) is in.
 
 ---
 
-## 4. Abilities & Passives
+## 4. Progression & Upgrades
 
-On level-up, player picks 1 of 3 randomly offered upgrades from this pool:
+### XP & Leveling ✅
+- XP orbs drop on enemy death, magnet toward player within pickup radius (base 1.5, upgradeable).
+- XP to next level: `10 + (level-1) × 5`.
+- Level-up pauses game, shows 3 random upgrade cards.
 
-**Passives (stat boosts, stack across the run):**
-- Movement Speed +10%
-- Fire Rate +15%
-- Damage +15%
-- Max HP +20
-- Armor (flat damage reduction)
-- Pickup Radius (XP orb magnet range)
-- Projectile Count +1 (where applicable)
-- Crit Chance +5%
+### Upgrade Cards
+| Card | Effect | Status |
+|---|---|---|
+| Swift Stride | Move Speed +10% | ✅ |
+| Rapid Pulse | Fire Rate +15% | ✅ |
+| Overcharge | Damage +15% | ✅ |
+| Reinforced Core | Max HP +20 | ✅ |
+| Magnet Field | Pickup Radius +0.75 | ✅ |
+| Lucky Shot | Crit Chance +5% | ✅ |
+| Shotgun Blast | Unlock/level up Shotgun | ✅ unlock, 🔜 leveling |
+| Orbit Blades | Unlock/level up Orbit Blades | ✅ unlock, 🔜 leveling |
+| **Iron Skin** (Armor) | Flat damage reduction | 🔜 new |
+| **Homing Missiles** | Unlock weapon | 🔜 new |
+| **Chain Lightning** | Unlock weapon | 🔜 new |
 
-**Active abilities (unlocked, usable via the ability button or passive trigger):**
-- **Dash** (default, always available)
-- **Freeze Nova** — periodic AoE pulse that slows nearby enemies
-- **Drone Companion** — small orbiting bot that auto-fires independently
-- **Shield Bubble** — absorbs next N hits, recharges over time
-
-**Build scope note:** Ship with passives + Dash only for v1. Freeze Nova / Drone / Shield are great "Week 2/3 content update" hooks for the subscription model.
+All passives stack additively across a run.
 
 ---
 
 ## 5. Enemy Types & Wave Design
 
-| Enemy | Behavior | Role |
+| Enemy | Status | Behavior | Role |
+|---|---|---|---|
+| **Chaser** | ✅ | HP 30, speed 2.8, contact dmg 10. Moves straight toward player | Filler/fodder |
+| **Shooter** | ✅ | HP 22, speed 2.2, stops at range 6, fires projectile every 2.2s | Forces movement, punishes standing still |
+| **Swarmling** | 🔜 | HP ~12, speed ~4.2, dmg ~5, spawns in clusters of 4–6 | Creates swarm-panic moments |
+| **Tank** | 🔜 | HP ~120, speed ~1.4, dmg ~18, scale ×1.3 | Punishes standing still / poor positioning |
+| **Splitter** | 🔜 | HP ~25, splits into 2 weaker `Splitling` copies on death | Rewards/punishes AoE weapon choice (esp. Orbit Blades) |
+| **Elite** (modifier, every 90s) | ✅ | HP×2.5, dmg×1.5, xp×2, scale×1.45, brighter tint, stronger kill VFX | Mini-boss checkpoint |
+| **Swarm Event** | 🔜 | Every 45s, force-spawns 8–10 Swarmlings in one burst regardless of normal weights | Periodic spike moment, makes difficulty feel eventful, not just linear |
+
+### Spawn Director ✅
+- Spawns just off-screen around player (camera-based ring + padding).
+- Object-pooled per type (prewarm 24 enemies, 64 XP orbs, 32 projectiles).
+- Max concurrent enemies: 80, backs off spawn timer at cap.
+- Time-based wave stages (data-driven `List<WaveStage>`), Elite timer independent (90s).
+- 🔜 Swarm Event timer layered on top (45s) for spike-style difficulty.
+
+---
+
+## 6. Infinite Difficulty Scaling ✅ (tuning 🔜)
+
+- Enemy HP multiplier: `1 + (timeElapsed/60) × 0.15` (+15%/min)
+- Enemy damage multiplier: `1 + (timeElapsed/60) × 0.10` (+10%/min)
+- Spawn interval decreases asymptotically, capped enemy count steps up at thresholds.
+- 🔜 Layer in Swarm Events (Section 5) so difficulty feels spiky/eventful, not purely a smooth linear ramp — smooth scaling alone tends to feel monotonous past the 3-minute mark.
+
+---
+
+## 7. Game Feel & Audio (biggest gap from MVP → publishable)
+
+| Feature | Status | Notes |
 |---|---|---|
-| **Chaser** | Walks straight toward player, melee contact damage | Filler/fodder, appears constantly |
-| **Shooter** | Stops at range, fires slow projectile at player | Forces player to keep moving |
-| **Swarmling** | Very fast, low HP, spawns in groups of 4–6 | Creates "swarm panic" moments |
-| **Tank** | Slow, high HP, high contact damage | Threat that punishes standing still |
-| **Splitter** | On death, splits into 2 smaller weaker Splitlings | Rewards/punishes AoE weapon choice |
-| **Elite** (every ~90s) | Larger version of a base enemy, glowing outline, drops guaranteed weapon-tier XP | Mini-boss checkpoint, visual "event" |
+| Kill particle burst | ✅ | Cyan, 8–12 particles |
+| Elite kill burst | ✅ | Larger, gold/orange, longer lifetime |
+| Muzzle flash | ✅ | Pulse Gun / Shotgun fire point |
+| Bullet trails | ✅ | TrailRenderer, cyan fade |
+| Enemy hit-flash | ✅ | White tint, 0.08s |
+| Screen shake | ✅ | Player hit (default), Elite kill (stronger) |
+| Level-up screen flash | ✅ | Full-screen radial cyan flash |
+| Haptics | ✅ | `Handheld.Vibrate()` on hit/level-up |
+| Bloom | ✅ | URP post-processing, always on |
+| **SFX (gunfire, hit, death, level-up, dash, UI clicks, low-HP warning)** | 🔜 | **Currently zero sound in the project — highest priority single fix for "feels real"** |
+| **Damage numbers** | 🔜 | Floating pooled text on hit, color-coded (white normal / yellow crit), fades ~0.6s |
+| **Hit-stop** | 🔜 | Brief `Time.timeScale` dip (~0.05 for 2–3 frames) on crits/Elite kills for punch |
+| **Camera punch/zoom** | 🔜 | Brief FOV/ortho-size pulse on level-up + Elite kill, layered on existing screen shake |
+| Music | 💤 | No conventional music per project constraint; optional toggle-able halal/nasheed background track, off by default |
 
-### Wave/Spawn System
-Rather than hand-designed waves, use a **time-based spawn director** (the standard survivor-genre pattern):
-
-- A spawner script runs on a timer, spawning enemies just off-screen at random points around the player.
-- Spawn rate and enemy pool composition shift based on elapsed survival time.
-- Example timeline:
-  - **0:00–1:00** — Chasers only, slow spawn rate
-  - **1:00–2:00** — Chasers + Shooters introduced
-  - **2:00–3:00** — Swarmlings introduced, spawn rate increases
-  - **3:00–4:00** — Tanks introduced
-  - **4:00+** — Splitters introduced, all types mixed, spawn rate near max
-  - **Every 90s** — one Elite spawns regardless of timeline
-
-This is just a single script with a `List<WaveStage>` (time threshold, enemy weights, spawn interval) — very Cursor-friendly since it's a clean data-driven pattern.
+### Art Assets
+- Kenney Top-Down Shooter pack (sprites), Kenney Particle Pack (`spark_02`, `star_03`), Kenney UI Pack.
+- Enemy differentiation via sprite tinting — no unique art per type required, including new Swarmling/Tank/Splitter types.
+- 🔜 SFX source: Kenney's free SFX pack / freesound.org CC0.
 
 ---
 
-## 6. Infinite Difficulty Scaling
+## 8. UI System
 
-Since the game has no fixed end, difficulty must scale smoothly forever. Use **continuous scalar curves** layered on top of the wave system above:
+### Main Menu ✅ (🔜 additions)
+- Title, subtitle, Play button, Subscribe button (stub).
+- 🔜 Display "Best Time" / "Best Kills" from local high-score storage.
+- 🔜 Settings button → new Settings panel.
 
-- **Enemy HP multiplier** = `1 + (timeElapsed / 60) * 0.15` (15% more HP per minute survived)
-- **Enemy damage multiplier** = `1 + (timeElapsed / 60) * 0.10`
-- **Spawn interval** = decreases asymptotically (e.g. `Mathf.Max(0.3f, baseInterval - timeElapsed * 0.01f)`) so it gets faster but never spawns instantly/unfairly
-- **Max concurrent enemies on screen** increases in steps (e.g. cap of 15 → 30 → 50 → 80) at fixed time thresholds, mainly for performance management on mobile (object pooling matters here — see build guide)
+### In-Game HUD ✅ (🔜 additions)
+- Level, XP bar, HP bar, survival timer, kill counter — all implemented.
+- 🔜 Two ability buttons (Dash, Shield) bottom-right with radial cooldown fill, min touch target ~100×100px at 1080×1920 reference resolution.
+- 🔜 Damage numbers layer.
 
-This means the game is **never "complete"** — it just keeps getting harder, which is exactly the right shape for a leaderboard-driven competitive score-chase game.
+### Level-Up Panel ✅
+- Pauses game, 3 random upgrade cards, already-owned weapons filtered (🔜 update so weapon cards reappear for leveling instead of being filtered out entirely).
 
----
+### Game Over Panel ✅ (🔜 additions)
+- Survival time, kill count, Retry, Revive (Watch Ad, stub).
+- 🔜 "New Best!" highlight if current run beats stored high score.
 
-## 7. Visuals & Effects (the "high graphics" layer)
+### 🔜 Settings Panel (new)
+- SFX volume slider, vibration on/off toggle, VFX Quality toggle (Low/High — scales particle counts down for lower-end Android devices).
 
-The trick to making a simple 2D shooter look premium on a phone screen is VFX layering, not artwork complexity:
-
-- **URP (Universal Render Pipeline)** with Bloom post-processing on — this alone makes bright sprites/particles glow and look far more expensive than they are.
-- **Particle bursts** on every kill (small), every Elite kill (large, screen-filling), and every level-up (full-screen radial flash).
-- **Screen shake** on player hit and on Elite death (short, sharp — don't overdo duration).
-- **Hit-flash** — enemy sprite flashes white for 1 frame on taking damage (classic, cheap, very effective feedback).
-- **Trail renderers** on bullets/missiles for motion clarity.
-- **Haptics** — `Handheld.Vibrate()` (or a free vibration plugin) on player-hit and level-up events. This is your replacement for the "impact" music normally provides.
-- **Color-coded enemy glow outlines** for Elites — makes them instantly readable as a "bigger threat" without needing custom art.
-
----
-
-## 8. Free Assets to Use
-
-| Need | Asset | Source |
-|---|---|---|
-| Player/enemy sprites | Kenney "Top-Down Shooter" pack | kenney.nl (CC0, free) |
-| Particle effects (explosions, sparks, glow) | Kenney "Particle Pack" | kenney.nl (CC0, free) |
-| Richer VFX (muzzle flash, magic bursts, hit effects) | Cartoon FX Remaster Free | Unity Asset Store (free) |
-| UI (joystick, buttons, HUD panels) | Kenney "UI Pack" | kenney.nl (CC0, free) |
-| Virtual joystick script | Joystick Pack by Fenerax Studios | Unity Asset Store (free) |
-| Fonts | Kenney fonts or Google Fonts | free |
-| SFX (gunfire, hit, level-up chime, UI clicks) | Kenney "Sci-Fi Sounds" / freesound.org CC0 | free |
-| Optional halal background audio | Royalty-free nasheed/instrumental-free tracks, toggle-able in settings | source separately, off by default |
-| Haptics | Unity `Handheld.Vibrate()`, or "Nice Vibrations" (MoreMountains, free tier) | built-in / Asset Store |
-
-No custom art is needed anywhere in this plan — sprite tinting (changing a material color) is enough to differentiate enemy types without new art.
+### 🔜 High Score / Local Leaderboard (new)
+- `PlayerPrefs`-based best survival time + best kill count, no backend required for this pass. Global leaderboard remains 💤 backlog (needs backend).
 
 ---
 
-## 9. Monetization — Subscription + IAP Design
-
-Given this is a session-based arcade survivor, the structure that actually converts is a **content/cosmetic subscription**, not a paywall on core gameplay (gating the core loop behind a sub kills retention and reviews). Here's the breakdown:
+## 9. Monetization — Subscription + IAP Design (unchanged from v1, stubs in place)
 
 ### Free tier (core game, fully playable)
-- All 3 launch weapons, all passives, Dash ability — full core loop playable forever for free.
-- Ads: interstitial between runs (skippable), rewarded video for **one revive per run**.
-- Leaderboard access (drives competitive replay — keep this free, it's your retention engine).
+- All weapons/passives/abilities playable forever for free.
+- Ads: interstitial between runs (skippable), rewarded video for one revive per run.
+- High scores stay free — this is the retention engine, never gate it.
 
 ### "Survivor Pass" subscription — $2.99–$3.99/month
-- New weapon drops on a schedule (e.g. one new weapon every 1–2 weeks: Laser Beam, Chain Lightning, Homing Missiles)
-- New abilities (Freeze Nova, Drone Companion, Shield Bubble) unlocked exclusively for subscribers
-- Exclusive character skins + bullet/trail color palettes
-- 2x XP gain (faster leveling within a run — purely a convenience/progression perk, not pay-to-win since the game has no permanent progression to begin with)
-- No ads
-- Daily login bonus (small in-game currency for cosmetics)
+- New weapon drops on schedule (SMG, Laser Beam, evolutions as backlog content lands).
+- New abilities (Freeze Nova, Drone Companion) exclusive to subscribers.
+- Exclusive character/bullet skins, 2× XP gain, no ads, daily login bonus.
 
-### One-time IAP (for non-subscribers or extra spend)
+### One-time IAP
 - "Remove Ads Forever" — $1.99
 - Character skin packs — $0.99–$1.99 each
-- Currency packs (if you add a soft currency for unlocking individual skins/weapons à la carte instead of subscribing)
 
-### Why this structure works better than gating gameplay
-- The core "10-minute arcade run" needs to stay free and fully fun, or you'll get bad reviews and churn fast — bullet-hell survivor fans expect Vampire-Survivors-style generosity.
-- The subscription's value is **content cadence** (new weapons/skins regularly) — this also gives you a built-in marketing hook ("new weapon this week") for re-engagement notifications.
-- Rewarded-ad revives + leaderboard chasing are what typically drive session count and retention in this genre; subscription revenue rides on top of an already-engaged free player base, not instead of one.
+### Current implementation status
+| Feature | Status |
+|---|---|
+| Rewarded ad revive | Stub (`OnWatchAdRevive` → `CompleteAdRevive`) |
+| Subscription | Stub (`OnSubscribeButtonPressed`) |
+| Interstitial ads | 💤 Not implemented |
+| Local high score | 🔜 (this pass) |
+| Global leaderboard | 💤 Backlog |
+| Remove ads IAP | 💤 Backlog |
 
-**Honest caveat:** even with this structure, expect subscription conversion in the low single-digit percentages, as is typical for hyper-casual/arcade mobile games. Budget for ad revenue + one-time IAP as your primary income, with the subscription as a smaller but higher-margin secondary stream from your most engaged players.
-
----
-
-## 10. Hour-by-Hour Build Guide (Cursor)
-
-This assumes Unity 2D project already created with URP. Times are approximate — compress by cutting the optional items marked *(stretch)*.
-
-### Hour 1 — Project & Player Foundation
-- Set up URP, import Kenney Top-Down Shooter pack + UI pack + Particle Pack.
-- Create arena scene (simple tiled background, camera follows player).
-- Build player prefab: sprite, Rigidbody2D, CircleCollider2D, HP variable.
-- Implement virtual joystick (Fenerax Joystick Pack) and movement script.
-
-### Hour 2 — Shooting & Bullet System
-- Build object-pooled bullet system (critical for mobile performance — never `Instantiate`/`Destroy` per shot).
-- Implement auto-target-nearest-enemy logic.
-- Build Pulse Pistol (starter weapon) firing on a timer.
-- Add muzzle flash particle + bullet trail.
-
-### Hour 3 — Enemies & Spawner
-- Build base Enemy script (HP, move-toward-player, contact damage, hit-flash on damage).
-- Implement Chaser and Shooter enemy types.
-- Build time-based spawn director script (spawns at screen edges, scales rate over time).
-- Object-pool enemies too.
-
-### Hour 4 — XP, Leveling, Upgrade Choices
-- XP orb drop on enemy death, magnet-toward-player pickup logic.
-- Level-up trigger + pause game + show "choose 1 of 3" upgrade UI.
-- Wire up passive stat system (speed, fire rate, damage, HP, etc. as multipliers on a stats object).
-- Add second weapon (Shotgun) and third (Orbit Blades) as unlockable picks.
-
-### Hour 5 — VFX, Polish, Feedback
-- Add Bloom post-processing volume.
-- Add kill particle burst, level-up screen flash, screen shake on player-hit.
-- Wire up haptics on hit/level-up.
-- Add HP bar UI, survival timer UI, kill counter UI.
-
-### Hour 6 — Difficulty Curve, Elites, Remaining Enemy Types
-- Implement HP/damage scalar curves tied to survival time.
-- Add Swarmling, Tank, Splitter enemy types.
-- Add Elite spawn every 90s with glow outline + bigger death VFX.
-- Tune numbers via playtesting (this is where the genre lives or dies — expect to spend real time here).
-
-### Hour 7 — UI Flow & Monetization Hooks
-- Main menu, Game Over screen (stats + revive-via-ad button + retry button).
-- Leaderboard screen (local-only is fine for v1; Play Games/Game Center later).
-- Stub in Unity IAP / RevenueCat for the subscription + remove-ads purchase (actual store listing config happens outside this build window).
-- Ad SDK stub (AdMob rewarded + interstitial placement points, even if test ads only).
-
-### Hour 8 — Mobile Build & Bug Pass *(stretch / if time allows)*
-- Configure iOS/Android build settings, app icon, splash.
-- Test on a real device — touch input and frame rate are the two things that always need a pass.
-- Object pool sanity check (no instantiate/destroy spikes), fix any obvious frame drops with too many particles/enemies on screen.
-- Final polish pass: sound effect volumes, UI button feel, ad placement timing.
-
-**If you only have 5–6 hours:** cut Hour 8 entirely (do it in a second session) and trim Hour 6 to just 2 enemy types + simpler difficulty curve. The non-negotiable hours for a playable, fun build are 1–5.
+**Honest note:** real ad/IAP SDK integration (AdMob, RevenueCat/Unity IAP) needs store account setup and device testing time beyond a quick build pass — keep stubs until that's scheduled separately.
 
 ---
 
-## Summary of what makes this scope realistic
-- Single scene, no level design — difficulty comes from a spawn director + scalar curves, not hand-placed content.
-- Auto-aim removes an entire control scheme's worth of complexity.
-- Object pooling (bullets + enemies) is the one technical detail that *must* be done right for mobile performance — flag this to Cursor explicitly when prompting.
-- All visual "wow" comes from URP Bloom + particles + screen shake + haptics — zero custom art required.
+## 10. Architecture (current)
+
+```
+Assets/Scripts/
+├── Core/        ArenaBootstrap, GameManager, SurvivalTimer, ObjectPool, HapticsManager
+│               🔜 AudioManager, 🔜 HighScoreManager
+├── Player/       PlayerMovement, PlayerHealth
+│               🔜 DashAbility, 🔜 ShieldBubbleAbility
+├── Combat/       Weapon (base), PulseGun, Shotgun, OrbitBlades, OrbitBlade, Bullet, MuzzleFlash
+│               🔜 HomingMissile, 🔜 ChainLightning
+├── Enemies/      Enemy, EnemyBehavior, ChaserBehavior, ShooterBehavior, SpawnDirector,
+│                 SpawnConfig, EnemyTypeConfig, EnemyManager, EnemyProjectile
+│               🔜 SwarmlingBehavior, 🔜 TankBehavior, 🔜 SplitterBehavior, 🔜 SwarmEvent
+├── Progression/  PlayerStats, PlayerWeaponManager, UpgradeCard, UpgradeEffectType, LevelUpUI, GameHud
+├── UI/           MainMenuUI, GameOverUI, ScreenFlash
+│               🔜 SettingsUI, 🔜 DamageNumber
+├── VFX/          VfxManager, KillParticleBurst
+│               🔜 hit-stop coroutine, 🔜 camera punch-zoom
+├── Camera/       CameraFollow, ScreenShake
+└── Pickups/      XpOrb
+```
+
+**Patterns:** Singleton managers, object pooling everywhere (bullets, enemies, orbs, projectiles, VFX, 🔜 damage numbers), ScriptableObject configs, data-driven waves, event-driven UI. Namespace: `NeonSurvivor`.
+
+---
+
+## 11. Tuning Numbers (current defaults — update as new enemy/weapon types land)
+
+```
+Player:
+  moveSpeed = 5
+  maxHealth = 100
+  invincibilityDuration = 0.5s
+  basePickupRadius = 1.5
+  baseXpToLevel = 10, xpGrowthPerLevel = 5
+  Dash: cooldown=3s, invincibility=0.3s            [new]
+  Shield Bubble: absorbs 2 hits, recharge=8s        [new]
+
+Pulse Gun: fireRate=2.5, damage=10, range=20
+Shotgun: fireRate=1.1, damage=7/pellet, 5 pellets, 35° spread, range=12
+Orbit Blades: damage=9, 2 blades, radius=1.2, 180°/s, hitCooldown=0.35s
+Homing Missiles: fireRate≈0.6, AoE on impact                          [new]
+Chain Lightning: arcs to up to 2 additional enemies within radius      [new]
+
+Chaser: HP=30, dmg=10, speed=2.8, xp=1
+Shooter: HP=22, dmg=6 contact / 12 projectile, speed=2.2, stopRange=6, shootInterval=2.2s, xp=2
+Swarmling: HP≈12, dmg≈5, speed≈4.2, spawns in clusters of 4–6          [new]
+Tank: HP≈120, dmg≈18, speed≈1.4, scale×1.3                            [new]
+Splitter: HP≈25, splits into 2 half-stat Splitlings on death           [new]
+Elite: HP×2.5, dmg×1.5, xp×2, scale×1.45
+
+Spawn: maxEnemies=80, padding=1.5, eliteInterval=90s, swarmEventInterval=45s [new]
+Scaling: +15% HP/min, +10% dmg/min
+```
+
+---
+
+## 12. Build Priority Order (for next Cursor session)
+
+1. Player abilities (Dash, Shield Bubble, Armor) — biggest gameplay-feel gap
+2. Enemy variety (Swarmling, Tank, Splitter, Swarm Event) — biggest challenge/variety gap
+3. Audio + damage numbers + hit-stop + camera punch — biggest "feels real" gap (currently silent)
+4. Weapon leveling + Homing Missiles + Chain Lightning — build depth/variety
+5. Settings panel, local high score, touch target audit — ties it together for real device play
+
+Items marked 💤 (backlog) — Freeze Nova, Drone Companion, SMG, Laser Beam, weapon evolutions, global leaderboard, real ad/IAP SDK wiring — are intentionally deferred past this pass; treat them as post-launch content drops, which also doubles as subscription-tier content per Section 9.
+
+---
+
+*This document reflects design intent + current implementation status as of the latest build pass. Cross-check against `summary_neon_survivor_shooter.md` (auto-generated from the actual codebase) before making critical decisions, since that file reflects ground truth on what's actually shipped vs. planned.*
