@@ -666,12 +666,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e1f2a3b4c5d6478901234567890abc11, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  testEnemyPrefab: {fileID: 0, guid: 66a89b76ef6b4966a54b45e3967ca804, type: 3}
-  bulletPrefab: {fileID: 0, guid: 563aa11f99ec4b7d8e2e3cf7c199492c, type: 3}
-  enemyOffsets:
-  - {x: 4, y: 0}
-  - {x: -3.5, y: 2.5}
-  - {x: 1, y: 5}
+  chaserEnemyPrefab: {fileID: 700000001, guid: a1b2c3d4e5f6478990abcdef12345678, type: 3}
+  shooterEnemyPrefab: {fileID: 710000001, guid: b2c3d4e5f6a7488990abcdef12345678, type: 3}
+  bulletPrefab: {fileID: 600000001, guid: 563aa11f99ec4b7d8e2e3cf7c199492c, type: 3}
+  xpOrbPrefab: {fileID: 730000001, guid: c3d4e5f6a7b8488990abcdef12345679, type: 3}
+  enemyProjectilePrefab: {fileID: 720000001, guid: d4e5f6a7b8c9488990abcdef12345679, type: 3}
+  spawnConfig: {fileID: 11400000, guid: e5f6a7b8c9d0488990abcdef12345679, type: 2}
+  chaserConfig: {fileID: 11400000, guid: f6a7b8c9d0e1488990abcdef12345679, type: 2}
+  shooterConfig: {fileID: 11400000, guid: a7b8c9d0e1f2488990abcdef12345679, type: 2}
 --- !u!1 &1072096335
 GameObject:
   m_ObjectHideFlags: 0

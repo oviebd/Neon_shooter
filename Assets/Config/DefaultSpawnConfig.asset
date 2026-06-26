@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e1f2a3b4c5d6478901234567890abc33, type: 3}
+  m_Name: DefaultSpawnConfig
+  m_EditorClassIdentifier: 
+  healthScalePerMinute: 0.15
+  damageScalePerMinute: 0.1
+  scaleTimeDivisor: 60
+  spawnPadding: 1.5
+  maxConcurrentEnemies: 80
+  stages:
+  - timeThreshold: 0
+    spawnInterval: 2.5
+    spawnIntervalDecayPerSecond: 0
+    minSpawnInterval: 0.3
+    enemyWeights:
+    - enemyType: 0
+      weight: 1
+  - timeThreshold: 60
+    spawnInterval: 2
+    spawnIntervalDecayPerSecond: 0
+    minSpawnInterval: 0.3
+    enemyWeights:
+    - enemyType: 0
+      weight: 0.7
+    - enemyType: 1
+      weight: 0.3
+  - timeThreshold: 120
+    spawnInterval: 1.5
+    spawnIntervalDecayPerSecond: 0.005
+    minSpawnInterval: 0.5
+    enemyWeights:
+    - enemyType: 0
+      weight: 0.5
+    - enemyType: 1
+      weight: 0.5

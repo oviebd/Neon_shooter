@@ -7,41 +7,88 @@ namespace NeonSurvivor
 {
     public class ArenaBootstrap : MonoBehaviour
     {
-        private const string TestEnemyPrefabPath = "Assets/Prefabs/TestEnemy.prefab";
+        private const string ChaserEnemyPrefabPath = "Assets/Prefabs/ChaserEnemy.prefab";
+        private const string ShooterEnemyPrefabPath = "Assets/Prefabs/ShooterEnemy.prefab";
         private const string BulletPrefabPath = "Assets/Prefabs/Bullet.prefab";
+        private const string XpOrbPrefabPath = "Assets/Prefabs/XpOrb.prefab";
+        private const string EnemyProjectilePrefabPath = "Assets/Prefabs/EnemyProjectile.prefab";
+        private const string SpawnConfigPath = "Assets/Config/DefaultSpawnConfig.asset";
+        private const string ChaserConfigPath = "Assets/Config/ChaserEnemyConfig.asset";
+        private const string ShooterConfigPath = "Assets/Config/ShooterEnemyConfig.asset";
 
-        [SerializeField] private GameObject testEnemyPrefab;
+        [SerializeField] private GameObject chaserEnemyPrefab;
+        [SerializeField] private GameObject shooterEnemyPrefab;
         [SerializeField] private GameObject bulletPrefab;
-        [SerializeField] private Vector2[] enemyOffsets =
-        {
-            new Vector2(4f, 0f),
-            new Vector2(-3.5f, 2.5f),
-            new Vector2(1f, 5f)
-        };
+        [SerializeField] private GameObject xpOrbPrefab;
+        [SerializeField] private GameObject enemyProjectilePrefab;
+        [SerializeField] private SpawnConfig spawnConfig;
+        [SerializeField] private EnemyTypeConfig chaserConfig;
+        [SerializeField] private EnemyTypeConfig shooterConfig;
 
         private void Awake()
         {
-            ResolvePrefabs();
-            EnsureEnemyManager();
-            Transform player = FindPlayer();
-            SpawnTestEnemies(player);
-            EnsurePlayerCombat(player);
-        }
-
-        private void ResolvePrefabs()
-        {
 #if UNITY_EDITOR
-            if (testEnemyPrefab == null)
+            LinkReferences(force: false);
+#endif
+            EnsureEnemyManager();
+            EnsureSurvivalTimer();
+            Transform player = FindPlayer();
+            EnsurePlayerHealth(player);
+            ClearLegacyEnemies();
+            EnsurePlayerCombat(player);
+            EnsureSpawnDirector(player);
+        }
+
+#if UNITY_EDITOR
+        private void OnValidate()
+        {
+            if (Application.isPlaying)
             {
-                testEnemyPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(TestEnemyPrefabPath);
+                return;
             }
 
-            if (bulletPrefab == null)
+            if (LinkReferences(force: false))
             {
-                bulletPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(BulletPrefabPath);
+                EditorUtility.SetDirty(this);
             }
-#endif
         }
+
+        public bool LinkReferences(bool force)
+        {
+            bool changed = false;
+            changed |= AssignReference(force, ref chaserEnemyPrefab, ChaserEnemyPrefabPath);
+            changed |= AssignReference(force, ref shooterEnemyPrefab, ShooterEnemyPrefabPath);
+            changed |= AssignReference(force, ref bulletPrefab, BulletPrefabPath);
+            changed |= AssignReference(force, ref xpOrbPrefab, XpOrbPrefabPath);
+            changed |= AssignReference(force, ref enemyProjectilePrefab, EnemyProjectilePrefabPath);
+            changed |= AssignReference(force, ref spawnConfig, SpawnConfigPath);
+            changed |= AssignReference(force, ref chaserConfig, ChaserConfigPath);
+            changed |= AssignReference(force, ref shooterConfig, ShooterConfigPath);
+            return changed;
+        }
+
+        private static bool AssignReference<T>(bool force, ref T field, string assetPath) where T : Object
+        {
+            T loaded = AssetDatabase.LoadAssetAtPath<T>(assetPath);
+            if (loaded == null)
+            {
+                return false;
+            }
+
+            if (!force && field != null)
+            {
+                return false;
+            }
+
+            if (field == loaded)
+            {
+                return false;
+            }
+
+            field = loaded;
+            return true;
+        }
+#endif
 
         private static void EnsureEnemyManager()
         {
@@ -50,8 +97,30 @@ namespace NeonSurvivor
                 return;
             }
 
+            // ArenaBootstrap shares this GameObject with EnemyManager; its Awake runs later.
+            if (FindFirstObjectByType<EnemyManager>() != null)
+            {
+                return;
+            }
+
             var managerObject = new GameObject("EnemyManager");
             managerObject.AddComponent<EnemyManager>();
+        }
+
+        private static void EnsureSurvivalTimer()
+        {
+            if (SurvivalTimer.Instance != null)
+            {
+                return;
+            }
+
+            if (FindFirstObjectByType<SurvivalTimer>() != null)
+            {
+                return;
+            }
+
+            var timerObject = new GameObject("SurvivalTimer");
+            timerObject.AddComponent<SurvivalTimer>();
         }
 
         private static Transform FindPlayer()
@@ -66,28 +135,73 @@ namespace NeonSurvivor
             return movement != null ? movement.transform : null;
         }
 
-        private void SpawnTestEnemies(Transform player)
+        private static void EnsurePlayerHealth(Transform player)
         {
-            if (testEnemyPrefab == null)
+            if (player == null)
             {
-                Debug.LogError(
-                    $"{nameof(ArenaBootstrap)} could not load TestEnemy prefab. " +
-                    $"Assign it on EnemyManager or place it at {TestEnemyPrefabPath}.");
                 return;
             }
 
+            if (player.GetComponent<PlayerHealth>() == null)
+            {
+                player.gameObject.AddComponent<PlayerHealth>();
+            }
+        }
+
+        private static void ClearLegacyEnemies()
+        {
             foreach (GameObject enemy in GameObject.FindGameObjectsWithTag("Enemy"))
             {
                 Destroy(enemy);
             }
+        }
 
-            Vector3 origin = player != null ? player.position : Vector3.zero;
-
-            foreach (Vector2 offset in enemyOffsets)
+        private void EnsureSpawnDirector(Transform player)
+        {
+            SpawnDirector director = GetComponent<SpawnDirector>();
+            if (director == null)
             {
-                Vector3 spawnPosition = origin + (Vector3)offset;
-                Instantiate(testEnemyPrefab, spawnPosition, Quaternion.identity);
+                director = gameObject.AddComponent<SpawnDirector>();
             }
+
+            if (player == null)
+            {
+                Debug.LogError($"{nameof(ArenaBootstrap)} could not configure {nameof(SpawnDirector)} without a Player.");
+                return;
+            }
+
+            EnemyTypeConfig[] typeConfigs = BuildTypeConfigs();
+            if (spawnConfig == null || typeConfigs.Length == 0)
+            {
+                Debug.LogError(
+                    $"{nameof(ArenaBootstrap)} is missing Spawn Config or Enemy Type Configs. " +
+                    "Run Neon Survivor → Create Missing Prefabs & Configs.");
+            }
+
+            director.Configure(
+                spawnConfig,
+                typeConfigs,
+                player,
+                xpOrbPrefab,
+                enemyProjectilePrefab,
+                Camera.main);
+        }
+
+        private EnemyTypeConfig[] BuildTypeConfigs()
+        {
+            var configs = new System.Collections.Generic.List<EnemyTypeConfig>();
+
+            if (chaserConfig != null)
+            {
+                configs.Add(chaserConfig);
+            }
+
+            if (shooterConfig != null)
+            {
+                configs.Add(shooterConfig);
+            }
+
+            return configs.ToArray();
         }
 
         private void EnsurePlayerCombat(Transform player)
@@ -100,7 +214,7 @@ namespace NeonSurvivor
 
             PulseGun pulseGun = player.GetComponentInChildren<PulseGun>(true);
             ObjectPool bulletPool = player.GetComponentInChildren<ObjectPool>(true);
-            Transform firePoint = player.Find("FirePoint");
+            Transform firePoint = FindDeepChild(player, "FirePoint");
             MuzzleFlash muzzleFlash = player.GetComponentInChildren<MuzzleFlash>(true);
 
             if (firePoint == null)
@@ -126,15 +240,19 @@ namespace NeonSurvivor
                 bulletPool = poolObject.AddComponent<ObjectPool>();
             }
 
-            if (bulletPrefab != null)
+            GameObject resolvedBulletPrefab = bulletPrefab != null
+                ? bulletPrefab
+                : bulletPool.Prefab;
+
+            if (resolvedBulletPrefab != null)
             {
-                bulletPool.Configure(bulletPrefab, 32, bulletPool.transform);
+                bulletPool.Configure(resolvedBulletPrefab, 32, bulletPool.transform);
             }
             else
             {
                 Debug.LogError(
-                    $"{nameof(ArenaBootstrap)} could not load Bullet prefab. " +
-                    $"Assign it on EnemyManager or place it at {BulletPrefabPath}.");
+                    $"{nameof(ArenaBootstrap)} could not load Bullet prefab at {BulletPrefabPath}. " +
+                    "Assign Assets/Prefabs/Bullet.prefab on the ArenaBootstrap component.");
             }
 
             if (pulseGun == null)
@@ -145,6 +263,25 @@ namespace NeonSurvivor
             }
 
             pulseGun.Configure(bulletPool, firePoint, muzzleFlash);
+        }
+
+        private static Transform FindDeepChild(Transform parent, string childName)
+        {
+            if (parent.name == childName)
+            {
+                return parent;
+            }
+
+            for (int i = 0; i < parent.childCount; i++)
+            {
+                Transform found = FindDeepChild(parent.GetChild(i), childName);
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+
+            return null;
         }
     }
 }

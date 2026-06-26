@@ -210,7 +210,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e1f2a3b4c5d6478901234567890abc02, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  prefab: {fileID: 0, guid: 563aa11f99ec4b7d8e2e3cf7c199492c, type: 3}
+  prefab: {fileID: 600000001, guid: 563aa11f99ec4b7d8e2e3cf7c199492c, type: 3}
   prewarmCount: 32
   allowGrowth: 1
   poolRoot: {fileID: 900000002}

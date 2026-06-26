@@ -20,6 +20,11 @@ namespace NeonSurvivor
 
         private Rigidbody2D _rigidbody;
         private Joystick _joystick;
+        private Vector2 _lastFacingDirection = Vector2.up;
+
+        public Vector2 LastFacingDirection => _lastFacingDirection.sqrMagnitude > 0.001f
+            ? _lastFacingDirection
+            : Vector2.up;
 
         private void Awake()
         {
@@ -49,6 +54,11 @@ namespace NeonSurvivor
             if (input.sqrMagnitude > 1f)
             {
                 input.Normalize();
+            }
+
+            if (input.sqrMagnitude > 0.001f)
+            {
+                _lastFacingDirection = input;
             }
 
             _rigidbody.linearVelocity = input * moveSpeed;

@@ -44,13 +44,21 @@ namespace NeonSurvivor
         protected override bool TryFire()
         {
             Transform target = FindNearestEnemy();
-            if (target == null)
-            {
-                return false;
-            }
-
             Vector2 origin = FirePoint.position;
-            Vector2 direction = ((Vector2)target.position - origin).normalized;
+            Vector2 direction;
+
+            if (target != null)
+            {
+                direction = ((Vector2)target.position - origin).normalized;
+            }
+            else
+            {
+                direction = GetFallbackDirection();
+                if (direction.sqrMagnitude < 0.001f)
+                {
+                    return false;
+                }
+            }
 
             if (bulletPool == null)
             {
@@ -71,6 +79,12 @@ namespace NeonSurvivor
             PlayMuzzleFlash();
 
             return true;
+        }
+
+        private Vector2 GetFallbackDirection()
+        {
+            PlayerMovement movement = transform.root.GetComponent<PlayerMovement>();
+            return movement != null ? movement.LastFacingDirection : Vector2.up;
         }
 
         private Transform FindNearestEnemy()

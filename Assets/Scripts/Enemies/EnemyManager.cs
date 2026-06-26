@@ -3,12 +3,14 @@ using UnityEngine;
 
 namespace NeonSurvivor
 {
-    [DefaultExecutionOrder(-100)]
+    [DefaultExecutionOrder(-300)]
     public class EnemyManager : MonoBehaviour
     {
         public static EnemyManager Instance { get; private set; }
 
         private readonly List<Transform> _activeEnemies = new();
+
+        public int ActiveCount => _activeEnemies.Count;
 
         private void Awake()
         {
