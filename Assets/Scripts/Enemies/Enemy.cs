@@ -22,10 +22,13 @@ namespace NeonSurvivor
         private float _currentHealth;
         private float _contactDamage;
         private int _xpValue;
+        private bool _isElite;
+        private float _baseScale = 1f;
         private Color _originalColor;
         private Coroutine _hitFlashCoroutine;
 
         public EnemyType Type => enemyType;
+        public bool IsElite => _isElite;
         public Rigidbody2D Body => _body;
 
         private void Awake()
@@ -60,21 +63,24 @@ namespace NeonSurvivor
             ObjectPool pool,
             ObjectPool xpOrbPool,
             Transform player,
-            ObjectPool projectilePool)
+            ObjectPool projectilePool,
+            bool isElite = false)
         {
             enemyType = type;
             _pool = pool;
             _xpOrbPool = xpOrbPool;
+            _isElite = isElite;
             _currentHealth = stats.MaxHealth;
             _contactDamage = stats.ContactDamage;
             _xpValue = stats.XpValue;
 
             if (spriteRenderer != null)
             {
-                _originalColor = tint;
-                spriteRenderer.color = tint;
+                _originalColor = isElite ? Brighten(tint, 1.35f) : tint;
+                spriteRenderer.color = _originalColor;
             }
 
+            ApplyEliteScale(isElite);
             SetActiveBehavior(type, player, stats, projectilePool);
         }
 
@@ -116,6 +122,8 @@ namespace NeonSurvivor
         {
             StopHitFlash();
             _body.linearVelocity = Vector2.zero;
+            _isElite = false;
+            transform.localScale = Vector3.one * _baseScale;
             EnemyManager.Instance?.Unregister(transform);
         }
 
@@ -195,6 +203,9 @@ namespace NeonSurvivor
 
         private void Die()
         {
+            Vector3 deathPosition = transform.position;
+            VfxManager.Instance?.PlayKillBurst(deathPosition, _isElite);
+            GameManager.Instance?.RegisterKill(_isElite);
             DropXpOrb();
 
             if (_pool != null)
@@ -221,6 +232,26 @@ namespace NeonSurvivor
 
             orb.transform.SetParent(null, true);
             orb.Activate(transform.position, _xpValue, _xpOrbPool);
+        }
+
+        private void ApplyEliteScale(bool isElite)
+        {
+            if (_baseScale <= 0f)
+            {
+                _baseScale = transform.localScale.x;
+            }
+
+            float scale = isElite ? _baseScale * 1.45f : _baseScale;
+            transform.localScale = Vector3.one * scale;
+        }
+
+        private static Color Brighten(Color color, float multiplier)
+        {
+            return new Color(
+                Mathf.Clamp01(color.r * multiplier),
+                Mathf.Clamp01(color.g * multiplier),
+                Mathf.Clamp01(color.b * multiplier),
+                color.a);
         }
     }
 }

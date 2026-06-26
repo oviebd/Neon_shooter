@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace NeonSurvivor
@@ -9,14 +10,33 @@ namespace NeonSurvivor
 
         private float _currentHealth;
         private float _invincibilityTimer;
+        private float _maxHealthBonus;
+
+        public event Action OnDamaged;
+        public event Action OnDeath;
 
         public float CurrentHealth => _currentHealth;
-        public float MaxHealth => maxHealth;
+        public float MaxHealth => maxHealth + _maxHealthBonus;
         public bool IsInvincible => _invincibilityTimer > 0f;
+        public bool IsDead => _currentHealth <= 0f;
 
         private void Awake()
         {
-            _currentHealth = maxHealth;
+            _currentHealth = MaxHealth;
+        }
+
+        public void SetMaxHealthBonus(float bonus)
+        {
+            float previousMax = MaxHealth;
+            _maxHealthBonus = Mathf.Max(0f, bonus);
+            float newMax = MaxHealth;
+
+            if (newMax > previousMax)
+            {
+                _currentHealth += newMax - previousMax;
+            }
+
+            _currentHealth = Mathf.Min(_currentHealth, newMax);
         }
 
         private void Update()
@@ -31,13 +51,14 @@ namespace NeonSurvivor
 
         public void TakeDamage(float damage)
         {
-            if (IsInvincible || damage <= 0f)
+            if (IsInvincible || IsDead || damage <= 0f || !GameManager.IsGameplayActive)
             {
                 return;
             }
 
             _currentHealth = Mathf.Max(0f, _currentHealth - damage);
             _invincibilityTimer = invincibilityDuration;
+            OnDamaged?.Invoke();
 
             if (_currentHealth <= 0f)
             {
@@ -45,9 +66,15 @@ namespace NeonSurvivor
             }
         }
 
+        public void Revive(float healthFraction = 0.5f)
+        {
+            _currentHealth = MaxHealth * Mathf.Clamp01(healthFraction);
+            _invincibilityTimer = invincibilityDuration;
+        }
+
         private void HandleDeath()
         {
-            SurvivalTimer.Instance?.SetRunning(false);
+            OnDeath?.Invoke();
         }
     }
 }

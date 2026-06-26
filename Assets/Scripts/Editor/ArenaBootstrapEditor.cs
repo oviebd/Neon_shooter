@@ -23,6 +23,11 @@ namespace NeonSurvivor.Editor
             {
                 LinkTargets(force: true);
             }
+
+            if (GUILayout.Button("Setup Arena Scene UI"))
+            {
+                ArenaSceneUiSetup.SetupArenaSceneUi();
+            }
         }
 
         [MenuItem("Neon Survivor/Link Arena Bootstrap References")]

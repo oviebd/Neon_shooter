@@ -27,6 +27,7 @@ namespace NeonSurvivor
         private ObjectPool _xpOrbPool;
         private ObjectPool _projectilePool;
         private float _spawnTimer;
+        private float _eliteSpawnTimer = 90f;
         private bool _isConfigured;
 
         private void Awake()
@@ -36,12 +37,13 @@ namespace NeonSurvivor
 
         private void Update()
         {
-            if (!_isConfigured || spawnConfig == null || player == null)
+            if (!_isConfigured || spawnConfig == null || player == null || !GameManager.IsGameplayActive)
             {
                 return;
             }
 
             float elapsed = GetElapsedTime();
+            TickEliteSpawn(elapsed);
             _spawnTimer -= Time.deltaTime;
             if (_spawnTimer > 0f)
             {
@@ -221,7 +223,7 @@ namespace NeonSurvivor
             _enemyPools.Clear();
         }
 
-        private bool TrySpawnEnemy(float elapsedSeconds)
+        private bool TrySpawnEnemy(float elapsedSeconds, bool isElite = false)
         {
             EnemyType type = PickEnemyType(elapsedSeconds);
             if (!_typeLookup.TryGetValue(type, out EnemyTypeConfig typeConfig))
@@ -241,6 +243,13 @@ namespace NeonSurvivor
             }
 
             EnemyRuntimeStats stats = typeConfig.GetRuntimeStats(spawnConfig, elapsedSeconds);
+            if (isElite)
+            {
+                stats.MaxHealth *= 2.5f;
+                stats.ContactDamage *= 1.5f;
+                stats.XpValue = Mathf.RoundToInt(stats.XpValue * 2f);
+            }
+
             Vector3 spawnPosition = GetOffscreenSpawnPosition();
 
             enemy.transform.SetParent(null, true);
@@ -252,9 +261,22 @@ namespace NeonSurvivor
                 pool,
                 _xpOrbPool,
                 player,
-                _projectilePool);
+                _projectilePool,
+                isElite);
 
             return true;
+        }
+
+        private void TickEliteSpawn(float elapsedSeconds)
+        {
+            _eliteSpawnTimer -= Time.deltaTime;
+            if (_eliteSpawnTimer > 0f)
+            {
+                return;
+            }
+
+            _eliteSpawnTimer = 90f;
+            TrySpawnEnemy(elapsedSeconds, isElite: true);
         }
 
         private EnemyType PickEnemyType(float elapsedSeconds)

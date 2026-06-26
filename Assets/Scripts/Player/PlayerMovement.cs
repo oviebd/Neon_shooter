@@ -21,10 +21,16 @@ namespace NeonSurvivor
         private Rigidbody2D _rigidbody;
         private Joystick _joystick;
         private Vector2 _lastFacingDirection = Vector2.up;
+        private float _speedMultiplier = 1f;
 
         public Vector2 LastFacingDirection => _lastFacingDirection.sqrMagnitude > 0.001f
             ? _lastFacingDirection
             : Vector2.up;
+
+        public void SetSpeedMultiplier(float multiplier)
+        {
+            _speedMultiplier = Mathf.Max(multiplier, 0.01f);
+        }
 
         private void Awake()
         {
@@ -49,6 +55,12 @@ namespace NeonSurvivor
 
         private void FixedUpdate()
         {
+            if (!GameManager.IsGameplayActive)
+            {
+                _rigidbody.linearVelocity = Vector2.zero;
+                return;
+            }
+
             Vector2 input = ReadInput();
 
             if (input.sqrMagnitude > 1f)
@@ -61,7 +73,7 @@ namespace NeonSurvivor
                 _lastFacingDirection = input;
             }
 
-            _rigidbody.linearVelocity = input * moveSpeed;
+            _rigidbody.linearVelocity = input * moveSpeed * _speedMultiplier;
         }
 
         private Vector2 ReadInput()

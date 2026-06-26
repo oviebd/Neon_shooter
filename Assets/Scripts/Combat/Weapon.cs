@@ -10,7 +10,6 @@ namespace NeonSurvivor
         [SerializeField] protected Transform firePoint;
 
         private float _cooldown;
-        private float _fireRateMultiplier = 1f;
 
         protected Transform FirePoint => firePoint != null ? firePoint : transform.root;
 
@@ -21,6 +20,11 @@ namespace NeonSurvivor
 
         protected virtual void Update()
         {
+            if (!GameManager.IsGameplayActive)
+            {
+                return;
+            }
+
             _cooldown -= Time.deltaTime;
             if (_cooldown > 0f)
             {
@@ -32,20 +36,36 @@ namespace NeonSurvivor
                 return;
             }
 
-            float effectiveFireRate = fireRate * _fireRateMultiplier;
-            _cooldown = 1f / Mathf.Max(effectiveFireRate, 0.01f);
+            _cooldown = 1f / Mathf.Max(GetEffectiveFireRate(), 0.01f);
         }
 
         protected abstract bool TryFire();
 
-        public void SetFireRateMultiplier(float multiplier)
+        public virtual void RefreshFromPlayerStats()
         {
-            _fireRateMultiplier = Mathf.Max(multiplier, 0.01f);
         }
 
-        public void SetDamageMultiplier(float multiplier)
+        protected float GetEffectiveFireRate()
         {
-            damage *= Mathf.Max(multiplier, 0.01f);
+            float multiplier = PlayerStats.Instance != null ? PlayerStats.Instance.FireRateMultiplier : 1f;
+            return fireRate * multiplier;
+        }
+
+        protected float GetShotDamage()
+        {
+            float totalDamage = damage;
+
+            if (PlayerStats.Instance != null)
+            {
+                totalDamage *= PlayerStats.Instance.DamageMultiplier;
+
+                if (Random.value < PlayerStats.Instance.CritChance)
+                {
+                    totalDamage *= 2f;
+                }
+            }
+
+            return totalDamage;
         }
     }
 }

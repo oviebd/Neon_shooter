@@ -19,12 +19,14 @@ namespace NeonSurvivor.Editor
         private const string SpawnConfigPath = ConfigFolder + "/DefaultSpawnConfig.asset";
         private const string ChaserConfigPath = ConfigFolder + "/ChaserEnemyConfig.asset";
         private const string ShooterConfigPath = ConfigFolder + "/ShooterEnemyConfig.asset";
+        private const string UpgradesFolder = ConfigFolder + "/Upgrades";
 
         [MenuItem("Neon Survivor/Create Missing Prefabs && Configs")]
         public static void CreateMissingAssets()
         {
             EnsureFolder(PrefabsFolder);
             EnsureFolder(ConfigFolder);
+            EnsureFolder(UpgradesFolder);
 
             Sprite enemySprite = LoadSpriteFromPrefab("Assets/Prefabs/TestEnemy.prefab")
                 ?? LoadSpriteFromPrefab(ChaserEnemyPath)
@@ -58,6 +60,8 @@ namespace NeonSurvivor.Editor
                 2,
                 2.2f);
 
+            UpgradeCard[] upgradeCards = CreateUpgradeCards(orbSprite);
+
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
@@ -69,11 +73,103 @@ namespace NeonSurvivor.Editor
                 projectilePrefab,
                 spawnConfig,
                 chaserConfig,
-                shooterConfig);
+                shooterConfig,
+                upgradeCards);
+
+            ArenaSceneUiSetup.SetupArenaSceneUi();
 
             Debug.Log(
-                "Neon Survivor setup complete. Created/verified prefabs in Assets/Prefabs " +
-                "and configs in Assets/Config. Save your scene.");
+                "Neon Survivor setup complete. Created/verified prefabs in Assets/Prefabs, " +
+                "configs in Assets/Config, and upgrade cards in Assets/Config/Upgrades. Save your scene.");
+        }
+
+        private static UpgradeCard[] CreateUpgradeCards(Sprite fallbackIcon)
+        {
+            return new[]
+            {
+                GetOrCreateUpgradeCard(
+                    UpgradesFolder + "/MoveSpeed.asset",
+                    "Swift Stride",
+                    "Movement speed +10%",
+                    UpgradeEffectType.MoveSpeed,
+                    0.1f,
+                    fallbackIcon),
+                GetOrCreateUpgradeCard(
+                    UpgradesFolder + "/FireRate.asset",
+                    "Rapid Pulse",
+                    "Fire rate +15%",
+                    UpgradeEffectType.FireRate,
+                    0.15f,
+                    fallbackIcon),
+                GetOrCreateUpgradeCard(
+                    UpgradesFolder + "/Damage.asset",
+                    "Overcharge",
+                    "Damage +15%",
+                    UpgradeEffectType.Damage,
+                    0.15f,
+                    fallbackIcon),
+                GetOrCreateUpgradeCard(
+                    UpgradesFolder + "/MaxHealth.asset",
+                    "Reinforced Core",
+                    "Max HP +20",
+                    UpgradeEffectType.MaxHealth,
+                    20f,
+                    fallbackIcon),
+                GetOrCreateUpgradeCard(
+                    UpgradesFolder + "/PickupRadius.asset",
+                    "Magnet Field",
+                    "XP pickup radius +0.75",
+                    UpgradeEffectType.PickupRadius,
+                    0.75f,
+                    fallbackIcon),
+                GetOrCreateUpgradeCard(
+                    UpgradesFolder + "/CritChance.asset",
+                    "Lucky Shot",
+                    "Crit chance +5%",
+                    UpgradeEffectType.CritChance,
+                    0.05f,
+                    fallbackIcon),
+                GetOrCreateUpgradeCard(
+                    UpgradesFolder + "/UnlockShotgun.asset",
+                    "Shotgun Blast",
+                    "Unlock spread shotgun (5 pellets)",
+                    UpgradeEffectType.UnlockShotgun,
+                    0f,
+                    fallbackIcon),
+                GetOrCreateUpgradeCard(
+                    UpgradesFolder + "/UnlockOrbitBlades.asset",
+                    "Orbit Blades",
+                    "Unlock rotating blades around you",
+                    UpgradeEffectType.UnlockOrbitBlades,
+                    0f,
+                    fallbackIcon)
+            };
+        }
+
+        private static UpgradeCard GetOrCreateUpgradeCard(
+            string path,
+            string displayName,
+            string description,
+            UpgradeEffectType effectType,
+            float value,
+            Sprite icon)
+        {
+            UpgradeCard card = AssetDatabase.LoadAssetAtPath<UpgradeCard>(path);
+            if (card == null)
+            {
+                card = ScriptableObject.CreateInstance<UpgradeCard>();
+                AssetDatabase.CreateAsset(card, path);
+            }
+
+            SerializedObject serializedCard = new SerializedObject(card);
+            serializedCard.FindProperty("displayName").stringValue = displayName;
+            serializedCard.FindProperty("description").stringValue = description;
+            serializedCard.FindProperty("effectType").enumValueIndex = (int)effectType;
+            serializedCard.FindProperty("value").floatValue = value;
+            serializedCard.FindProperty("icon").objectReferenceValue = icon;
+            serializedCard.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(card);
+            return card;
         }
 
         private static void EnsureFolder(string folderPath)
@@ -307,7 +403,8 @@ namespace NeonSurvivor.Editor
             GameObject projectilePrefab,
             SpawnConfig spawnConfig,
             EnemyTypeConfig chaserConfig,
-            EnemyTypeConfig shooterConfig)
+            EnemyTypeConfig shooterConfig,
+            UpgradeCard[] upgradeCards)
         {
             ArenaBootstrap[] bootstraps = Object.FindObjectsByType<ArenaBootstrap>(
                 FindObjectsInactive.Include,
@@ -324,6 +421,12 @@ namespace NeonSurvivor.Editor
                 serializedBootstrap.FindProperty("spawnConfig").objectReferenceValue = spawnConfig;
                 serializedBootstrap.FindProperty("chaserConfig").objectReferenceValue = chaserConfig;
                 serializedBootstrap.FindProperty("shooterConfig").objectReferenceValue = shooterConfig;
+                serializedBootstrap.FindProperty("upgradeCards").arraySize = upgradeCards.Length;
+                for (int i = 0; i < upgradeCards.Length; i++)
+                {
+                    serializedBootstrap.FindProperty("upgradeCards").GetArrayElementAtIndex(i).objectReferenceValue =
+                        upgradeCards[i];
+                }
                 serializedBootstrap.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(bootstrap);
 

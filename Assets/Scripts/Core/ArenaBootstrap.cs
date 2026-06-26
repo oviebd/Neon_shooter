@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
@@ -15,6 +16,11 @@ namespace NeonSurvivor
         private const string SpawnConfigPath = "Assets/Config/DefaultSpawnConfig.asset";
         private const string ChaserConfigPath = "Assets/Config/ChaserEnemyConfig.asset";
         private const string ShooterConfigPath = "Assets/Config/ShooterEnemyConfig.asset";
+        private const string UpgradeCardsFolderPath = "Assets/Config/Upgrades";
+        private const string KillBurstTexturePath =
+            "Assets/Art/kenney_particle-pack/PNG (Transparent)/spark_02.png";
+        private const string EliteKillBurstTexturePath =
+            "Assets/Art/kenney_particle-pack/PNG (Transparent)/star_03.png";
 
         [SerializeField] private GameObject chaserEnemyPrefab;
         [SerializeField] private GameObject shooterEnemyPrefab;
@@ -24,6 +30,7 @@ namespace NeonSurvivor
         [SerializeField] private SpawnConfig spawnConfig;
         [SerializeField] private EnemyTypeConfig chaserConfig;
         [SerializeField] private EnemyTypeConfig shooterConfig;
+        [SerializeField] private UpgradeCard[] upgradeCards;
 
         private void Awake()
         {
@@ -32,8 +39,14 @@ namespace NeonSurvivor
 #endif
             EnsureEnemyManager();
             EnsureSurvivalTimer();
+            EnsureGameManager();
+            EnsureHapticsManager();
+            EnsureVfxManager();
+            EnsureScreenShake();
             Transform player = FindPlayer();
             EnsurePlayerHealth(player);
+            EnsurePlayerStats(player);
+            EnsureArenaUi();
             ClearLegacyEnemies();
             EnsurePlayerCombat(player);
             EnsureSpawnDirector(player);
@@ -64,7 +77,48 @@ namespace NeonSurvivor
             changed |= AssignReference(force, ref spawnConfig, SpawnConfigPath);
             changed |= AssignReference(force, ref chaserConfig, ChaserConfigPath);
             changed |= AssignReference(force, ref shooterConfig, ShooterConfigPath);
+            changed |= AssignUpgradeCards(force);
             return changed;
+        }
+
+        private bool AssignUpgradeCards(bool force)
+        {
+            UpgradeCard[] loaded = LoadUpgradeCards();
+            if (loaded.Length == 0)
+            {
+                return false;
+            }
+
+            if (!force && upgradeCards != null && upgradeCards.Length > 0)
+            {
+                return false;
+            }
+
+            if (upgradeCards == loaded)
+            {
+                return false;
+            }
+
+            upgradeCards = loaded;
+            return true;
+        }
+
+        private static UpgradeCard[] LoadUpgradeCards()
+        {
+            string[] guids = AssetDatabase.FindAssets("t:UpgradeCard", new[] { UpgradeCardsFolderPath });
+            if (guids.Length == 0)
+            {
+                return System.Array.Empty<UpgradeCard>();
+            }
+
+            var cards = new UpgradeCard[guids.Length];
+            for (int i = 0; i < guids.Length; i++)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guids[i]);
+                cards[i] = AssetDatabase.LoadAssetAtPath<UpgradeCard>(path);
+            }
+
+            return cards;
         }
 
         private static bool AssignReference<T>(bool force, ref T field, string assetPath) where T : Object
@@ -148,6 +202,296 @@ namespace NeonSurvivor
             }
         }
 
+        private static void EnsurePlayerStats(Transform player)
+        {
+            if (player == null)
+            {
+                return;
+            }
+
+            PlayerStats stats = PlayerStats.Instance;
+            if (stats == null)
+            {
+                stats = FindFirstObjectByType<PlayerStats>();
+            }
+
+            if (stats == null)
+            {
+                var statsObject = new GameObject("PlayerStats");
+                stats = statsObject.AddComponent<PlayerStats>();
+            }
+
+            stats.Configure(
+                player.GetComponent<PlayerMovement>(),
+                player.GetComponent<PlayerHealth>());
+        }
+
+        private void EnsureArenaUi()
+        {
+            Canvas canvas = FindFirstObjectByType<Canvas>();
+            EnsureLevelUpUi(canvas);
+            EnsureGameHud(canvas);
+            EnsureGameOverUi(canvas);
+            EnsureScreenFlash(canvas);
+        }
+
+        private static void EnsureGameManager()
+        {
+            if (GameManager.Instance != null || FindFirstObjectByType<GameManager>() != null)
+            {
+                return;
+            }
+
+            var managerObject = new GameObject("GameManager");
+            managerObject.AddComponent<GameManager>();
+        }
+
+        private static void EnsureHapticsManager()
+        {
+            if (HapticsManager.Instance != null || FindFirstObjectByType<HapticsManager>() != null)
+            {
+                return;
+            }
+
+            var hapticsObject = new GameObject("HapticsManager");
+            hapticsObject.AddComponent<HapticsManager>();
+        }
+
+        private void EnsureVfxManager()
+        {
+            if (VfxManager.Instance != null || FindFirstObjectByType<VfxManager>() != null)
+            {
+                return;
+            }
+
+            var vfxObject = new GameObject("VfxManager");
+            VfxManager vfxManager = vfxObject.AddComponent<VfxManager>();
+
+#if UNITY_EDITOR
+            Texture2D killTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(KillBurstTexturePath);
+            Texture2D eliteTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(EliteKillBurstTexturePath);
+            vfxManager.ConfigureTextures(killTexture, eliteTexture);
+#endif
+        }
+
+        private static void EnsureScreenShake()
+        {
+            if (ScreenShake.Instance != null)
+            {
+                return;
+            }
+
+            Camera mainCamera = Camera.main;
+            if (mainCamera == null)
+            {
+                return;
+            }
+
+            if (mainCamera.GetComponent<ScreenShake>() == null)
+            {
+                mainCamera.gameObject.AddComponent<ScreenShake>();
+            }
+        }
+
+        private static void EnsureScreenFlash(Canvas canvas)
+        {
+            if (ScreenFlash.Instance != null)
+            {
+                return;
+            }
+
+            if (canvas == null)
+            {
+                return;
+            }
+
+            var flashObject = new GameObject("ScreenFlash");
+            flashObject.transform.SetParent(canvas.transform, false);
+            flashObject.AddComponent<ScreenFlash>();
+        }
+
+        private static void EnsureGameHud(Canvas canvas)
+        {
+            if (canvas == null)
+            {
+                return;
+            }
+
+            GameHud existing = canvas.GetComponentInChildren<GameHud>(true);
+            if (existing != null)
+            {
+                if (existing.transform.Find("HpBarBackground") != null)
+                {
+                    return;
+                }
+
+                Object.Destroy(existing.gameObject);
+            }
+
+            var hudObject = new GameObject("GameHud");
+            hudObject.transform.SetParent(canvas.transform, false);
+            RectTransform hudRect = hudObject.AddComponent<RectTransform>();
+            hudRect.anchorMin = new Vector2(0f, 1f);
+            hudRect.anchorMax = new Vector2(1f, 1f);
+            hudRect.pivot = new Vector2(0.5f, 1f);
+            hudRect.anchoredPosition = Vector2.zero;
+            hudRect.sizeDelta = new Vector2(-32f, 200f);
+
+            var hudBackgroundObject = new GameObject("HudBackground");
+            hudBackgroundObject.transform.SetParent(hudObject.transform, false);
+            RectTransform hudBackgroundRect = hudBackgroundObject.AddComponent<RectTransform>();
+            hudBackgroundRect.anchorMin = Vector2.zero;
+            hudBackgroundRect.anchorMax = Vector2.one;
+            hudBackgroundRect.offsetMin = Vector2.zero;
+            hudBackgroundRect.offsetMax = Vector2.zero;
+            Image hudBackground = hudBackgroundObject.AddComponent<Image>();
+            hudBackground.color = new Color(0.05f, 0.08f, 0.14f, 0.78f);
+            hudBackground.raycastTarget = false;
+
+            Image hpBackground = CreateBarBackground(hudObject.transform, "HpBarBackground", 0f, 48f);
+            Image hpFill = CreateBarFill(hpBackground.transform, "HpBarFill", new Color(0.95f, 0.28f, 0.35f, 1f));
+
+            Text hpText = CreateHudText(hudObject.transform, "HpText", TextAnchor.MiddleCenter,
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(500f, 40f), 22);
+            hpText.text = "100/100";
+
+            Text timerText = CreateHudText(hudObject.transform, "TimerText", TextAnchor.MiddleLeft,
+                new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(24f, -88f), new Vector2(220f, 40f), 30);
+            timerText.text = "00:00";
+
+            Text killsText = CreateHudText(hudObject.transform, "KillsText", TextAnchor.MiddleCenter,
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -88f), new Vector2(220f, 40f), 28);
+            killsText.text = "Kills 0";
+
+            Text levelText = CreateHudText(hudObject.transform, "LevelText", TextAnchor.MiddleRight,
+                new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-24f, -88f), new Vector2(220f, 40f), 28);
+            levelText.text = "Lv 1";
+
+            Image xpBackground = CreateBarBackground(hudObject.transform, "XpBarBackground", -132f, 36f);
+            Image xpFill = CreateBarFill(xpBackground.transform, "XpBarFill", new Color(0.2f, 0.95f, 0.65f, 1f));
+
+            Text xpText = CreateHudText(hudObject.transform, "XpText", TextAnchor.MiddleRight,
+                new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-24f, -132f), new Vector2(320f, 32f), 22);
+            xpText.color = new Color(0.75f, 0.9f, 1f, 1f);
+            xpText.text = "XP 0/10";
+
+            GameHud hud = hudObject.AddComponent<GameHud>();
+            hud.Bind(levelText, xpText, xpFill, hpFill, hpText, timerText, killsText);
+        }
+
+        private static void EnsureGameOverUi(Canvas canvas)
+        {
+            if (canvas == null || GameOverUI.Instance != null || canvas.GetComponentInChildren<GameOverUI>(true) != null)
+            {
+                return;
+            }
+
+            var uiObject = new GameObject("GameOverUI");
+            uiObject.transform.SetParent(canvas.transform, false);
+            RectTransform uiRect = uiObject.AddComponent<RectTransform>();
+            uiRect.anchorMin = Vector2.zero;
+            uiRect.anchorMax = Vector2.one;
+            uiRect.offsetMin = Vector2.zero;
+            uiRect.offsetMax = Vector2.zero;
+            uiObject.AddComponent<GameOverUI>();
+        }
+
+        private static Image CreateBarBackground(Transform parent, string name, float y, float height)
+        {
+            var barObject = new GameObject(name);
+            barObject.transform.SetParent(parent, false);
+            RectTransform rect = barObject.AddComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.anchoredPosition = new Vector2(0f, y);
+            rect.sizeDelta = new Vector2(-32f, height);
+            Image image = barObject.AddComponent<Image>();
+            image.color = new Color(0.08f, 0.1f, 0.16f, 0.92f);
+            return image;
+        }
+
+        private static Image CreateBarFill(Transform parent, string name, Color color)
+        {
+            var fillObject = new GameObject(name);
+            fillObject.transform.SetParent(parent, false);
+            RectTransform rect = fillObject.AddComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            Image image = fillObject.AddComponent<Image>();
+            image.color = color;
+            image.type = Image.Type.Filled;
+            image.fillMethod = Image.FillMethod.Horizontal;
+            image.fillAmount = 1f;
+            return image;
+        }
+
+        private static Text CreateHudText(
+            Transform parent,
+            string name,
+            TextAnchor alignment,
+            Vector2 anchorMin,
+            Vector2 anchorMax,
+            Vector2 anchoredPosition,
+            Vector2 sizeDelta,
+            int fontSize)
+        {
+            var textObject = new GameObject(name);
+            textObject.transform.SetParent(parent, false);
+            RectTransform rect = textObject.AddComponent<RectTransform>();
+            rect.anchorMin = anchorMin;
+            rect.anchorMax = anchorMax;
+            rect.pivot = new Vector2(anchorMin.x, 0.5f);
+            rect.anchoredPosition = anchoredPosition;
+            rect.sizeDelta = sizeDelta;
+            Text text = textObject.AddComponent<Text>();
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.fontSize = fontSize;
+            text.alignment = alignment;
+            text.color = Color.white;
+            return text;
+        }
+
+        private void EnsureLevelUpUi(Canvas canvas = null)
+        {
+            if (canvas == null)
+            {
+                canvas = FindFirstObjectByType<Canvas>();
+            }
+
+            LevelUpUI levelUpUi = FindFirstObjectByType<LevelUpUI>();
+
+            if (levelUpUi == null && canvas != null)
+            {
+                var uiObject = new GameObject("LevelUpUI");
+                uiObject.transform.SetParent(canvas.transform, false);
+                RectTransform uiRect = uiObject.AddComponent<RectTransform>();
+                uiRect.anchorMin = Vector2.zero;
+                uiRect.anchorMax = Vector2.one;
+                uiRect.offsetMin = Vector2.zero;
+                uiRect.offsetMax = Vector2.zero;
+                levelUpUi = uiObject.AddComponent<LevelUpUI>();
+            }
+            else if (levelUpUi == null)
+            {
+                var uiObject = new GameObject("LevelUpUI");
+                levelUpUi = uiObject.AddComponent<LevelUpUI>();
+            }
+
+            if (upgradeCards != null && upgradeCards.Length > 0)
+            {
+                levelUpUi.Configure(upgradeCards, canvas);
+            }
+            else
+            {
+                Debug.LogWarning(
+                    $"{nameof(ArenaBootstrap)} has no upgrade cards assigned. " +
+                    "Run Neon Survivor → Create Missing Prefabs & Configs, then Setup Arena Scene UI.");
+            }
+        }
+
         private static void ClearLegacyEnemies()
         {
             foreach (GameObject enemy in GameObject.FindGameObjectsWithTag("Enemy"))
@@ -213,6 +557,9 @@ namespace NeonSurvivor
             }
 
             PulseGun pulseGun = player.GetComponentInChildren<PulseGun>(true);
+            Shotgun shotgun = player.GetComponentInChildren<Shotgun>(true);
+            OrbitBlades orbitBlades = player.GetComponentInChildren<OrbitBlades>(true);
+            PlayerWeaponManager weaponManager = player.GetComponent<PlayerWeaponManager>();
             ObjectPool bulletPool = player.GetComponentInChildren<ObjectPool>(true);
             Transform firePoint = FindDeepChild(player, "FirePoint");
             MuzzleFlash muzzleFlash = player.GetComponentInChildren<MuzzleFlash>(true);
@@ -246,7 +593,7 @@ namespace NeonSurvivor
 
             if (resolvedBulletPrefab != null)
             {
-                bulletPool.Configure(resolvedBulletPrefab, 32, bulletPool.transform);
+                bulletPool.Configure(resolvedBulletPrefab, 64, bulletPool.transform);
             }
             else
             {
@@ -262,7 +609,32 @@ namespace NeonSurvivor
                 pulseGun = weaponObject.AddComponent<PulseGun>();
             }
 
+            if (shotgun == null)
+            {
+                var shotgunObject = new GameObject("Shotgun");
+                shotgunObject.transform.SetParent(player, false);
+                shotgun = shotgunObject.AddComponent<Shotgun>();
+            }
+
+            if (orbitBlades == null)
+            {
+                var orbitObject = new GameObject("OrbitBlades");
+                orbitObject.transform.SetParent(player, false);
+                orbitBlades = orbitObject.AddComponent<OrbitBlades>();
+            }
+
+            if (weaponManager == null)
+            {
+                weaponManager = player.gameObject.AddComponent<PlayerWeaponManager>();
+            }
+
             pulseGun.Configure(bulletPool, firePoint, muzzleFlash);
+            shotgun.Configure(bulletPool, firePoint, muzzleFlash);
+
+            SpriteRenderer playerSprite = player.GetComponent<SpriteRenderer>();
+            orbitBlades.Configure(playerSprite != null ? playerSprite.sprite : null);
+
+            weaponManager.Configure(pulseGun, shotgun, orbitBlades);
         }
 
         private static Transform FindDeepChild(Transform parent, string childName)

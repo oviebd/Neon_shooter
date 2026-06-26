@@ -74,7 +74,7 @@ namespace NeonSurvivor
 
             bullet.transform.SetParent(null, true);
             bullet.transform.position = origin;
-            bullet.Launch(direction, damage, bulletPool);
+            bullet.Launch(direction, GetShotDamage(), bulletPool);
 
             PlayMuzzleFlash();
 

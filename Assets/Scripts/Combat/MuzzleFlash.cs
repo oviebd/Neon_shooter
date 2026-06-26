@@ -61,7 +61,7 @@ namespace NeonSurvivor
             var emission = _particles.emission;
             emission.enabled = true;
             emission.rateOverTime = 0f;
-            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 6, 10) });
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)6, (short)10) });
 
             var shape = _particles.shape;
             shape.enabled = true;

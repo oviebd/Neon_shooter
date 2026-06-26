@@ -32,6 +32,12 @@ namespace NeonSurvivor
             }
 
             Vector3 desiredPosition = target.position + offset;
+
+            if (ScreenShake.Instance != null)
+            {
+                desiredPosition += ScreenShake.Instance.Offset;
+            }
+
             transform.position = Vector3.Lerp(
                 transform.position,
                 desiredPosition,
