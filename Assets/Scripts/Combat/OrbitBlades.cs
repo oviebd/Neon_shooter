@@ -47,7 +47,7 @@ namespace NeonSurvivor
             return false;
         }
 
-        public float GetBladeDamage()
+        public ShotDamage GetBladeDamage()
         {
             return GetShotDamage();
         }

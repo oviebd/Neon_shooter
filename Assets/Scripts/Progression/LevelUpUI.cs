@@ -183,6 +183,7 @@ namespace NeonSurvivor
 
         private void SelectCard(UpgradeCard card)
         {
+            AudioManager.Instance?.PlayUiClick();
             PlayerStats.Instance?.ApplyUpgrade(card);
 
             _pendingLevelUps = Mathf.Max(0, _pendingLevelUps - 1);

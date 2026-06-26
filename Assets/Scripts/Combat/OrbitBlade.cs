@@ -64,13 +64,13 @@ namespace NeonSurvivor
                 return;
             }
 
-            float damage = _owner != null ? _owner.GetBladeDamage() : 0f;
-            if (damage <= 0f)
+            ShotDamage shotDamage = _owner != null ? _owner.GetBladeDamage() : default;
+            if (shotDamage.Amount <= 0f)
             {
                 return;
             }
 
-            damageable.TakeDamage(damage);
+            damageable.TakeDamage(shotDamage.Amount, shotDamage.IsCrit);
             _hitTimers[enemyId] = hitCooldown;
         }
 
@@ -82,18 +82,24 @@ namespace NeonSurvivor
             }
 
             List<int> expired = null;
+            var keys = new List<int>(_hitTimers.Keys);
 
-            foreach (KeyValuePair<int, float> entry in _hitTimers)
+            foreach (int enemyId in keys)
             {
-                float remaining = entry.Value - Time.deltaTime;
-                if (remaining <= 0f)
+                if (!_hitTimers.TryGetValue(enemyId, out float timer))
                 {
-                    expired ??= new List<int>();
-                    expired.Add(entry.Key);
                     continue;
                 }
 
-                _hitTimers[entry.Key] = remaining;
+                float remaining = timer - Time.deltaTime;
+                if (remaining <= 0f)
+                {
+                    expired ??= new List<int>();
+                    expired.Add(enemyId);
+                    continue;
+                }
+
+                _hitTimers[enemyId] = remaining;
             }
 
             if (expired == null)

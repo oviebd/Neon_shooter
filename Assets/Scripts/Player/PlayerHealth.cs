@@ -60,7 +60,7 @@ namespace NeonSurvivor
             _invincibilityTimer = Mathf.Max(_invincibilityTimer, duration);
         }
 
-        public void TakeDamage(float damage)
+        public void TakeDamage(float damage, bool isCrit = false)
         {
             if (IsInvincible || IsDead || damage <= 0f || !GameManager.IsGameplayActive)
             {

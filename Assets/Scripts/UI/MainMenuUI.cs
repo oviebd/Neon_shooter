@@ -134,6 +134,7 @@ namespace NeonSurvivor
 
         private static void OnPlayPressed()
         {
+            AudioManager.Instance?.PlayUiClick();
             if (GameManager.Instance != null)
             {
                 GameManager.Instance.StartNewRun();
@@ -145,6 +146,7 @@ namespace NeonSurvivor
 
         private static void OnSubscribePressed()
         {
+            AudioManager.Instance?.PlayUiClick();
             if (GameManager.Instance != null)
             {
                 GameManager.Instance.OnSubscribeButtonPressed();

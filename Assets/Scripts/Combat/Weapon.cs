@@ -36,6 +36,7 @@ namespace NeonSurvivor
                 return;
             }
 
+            AudioManager.Instance?.PlayGunfire();
             _cooldown = 1f / Mathf.Max(GetEffectiveFireRate(), 0.01f);
         }
 
@@ -51,9 +52,10 @@ namespace NeonSurvivor
             return fireRate * multiplier;
         }
 
-        protected float GetShotDamage()
+        protected ShotDamage GetShotDamage()
         {
             float totalDamage = damage;
+            bool isCrit = false;
 
             if (PlayerStats.Instance != null)
             {
@@ -62,10 +64,11 @@ namespace NeonSurvivor
                 if (Random.value < PlayerStats.Instance.CritChance)
                 {
                     totalDamage *= 2f;
+                    isCrit = true;
                 }
             }
 
-            return totalDamage;
+            return new ShotDamage(totalDamage, isCrit);
         }
     }
 }

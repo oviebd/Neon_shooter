@@ -58,7 +58,7 @@ namespace NeonSurvivor
                 return false;
             }
 
-            float shotDamage = GetShotDamage();
+            ShotDamage shotDamage = GetShotDamage();
             float halfSpread = spreadAngle * 0.5f;
             float startAngle = -halfSpread;
             float step = pelletCount > 1 ? spreadAngle / (pelletCount - 1) : 0f;

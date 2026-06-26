@@ -209,6 +209,7 @@ namespace NeonSurvivor
 
         private void HandleDashPressed()
         {
+            AudioManager.Instance?.PlayUiClick();
             _dashAbility?.TryActivate();
         }
 

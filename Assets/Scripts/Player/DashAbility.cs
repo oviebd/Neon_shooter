@@ -71,6 +71,7 @@ namespace NeonSurvivor
             _isDashing = true;
             _cooldownTimer = cooldownDuration;
             OnCooldownChanged?.Invoke(_cooldownTimer, cooldownDuration);
+            AudioManager.Instance?.PlayDash();
 
             _movement?.SetBurstSpeedMultiplier(dashSpeedMultiplier);
             _health?.GrantInvincibility(dashInvincibilityDuration);

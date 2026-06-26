@@ -87,6 +87,8 @@ namespace NeonSurvivor
         {
             ScreenFlash.Instance?.PlayLevelUpFlash();
             HapticsManager.Instance?.VibrateOnLevelUp();
+            AudioManager.Instance?.PlayLevelUp();
+            CameraPunchZoom.Instance?.Punch();
         }
 
         public void TriggerGameOver()

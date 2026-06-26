@@ -57,7 +57,10 @@ namespace NeonSurvivor
             EnsureSurvivalTimer();
             EnsureGameManager();
             EnsureHapticsManager();
+            EnsureAudioManager();
             EnsureVfxManager();
+            EnsureDamageNumberManager();
+            EnsureHitStopManager();
             EnsureScreenShake();
             Transform player = FindPlayer();
             EnsurePlayerHealth(player);
@@ -349,6 +352,39 @@ namespace NeonSurvivor
             hapticsObject.AddComponent<HapticsManager>();
         }
 
+        private static void EnsureAudioManager()
+        {
+            if (AudioManager.Instance != null || FindFirstObjectByType<AudioManager>() != null)
+            {
+                return;
+            }
+
+            var audioObject = new GameObject("AudioManager");
+            audioObject.AddComponent<AudioManager>();
+        }
+
+        private static void EnsureDamageNumberManager()
+        {
+            if (DamageNumberManager.Instance != null || FindFirstObjectByType<DamageNumberManager>() != null)
+            {
+                return;
+            }
+
+            var damageNumberObject = new GameObject("DamageNumberManager");
+            damageNumberObject.AddComponent<DamageNumberManager>();
+        }
+
+        private static void EnsureHitStopManager()
+        {
+            if (HitStopManager.Instance != null || FindFirstObjectByType<HitStopManager>() != null)
+            {
+                return;
+            }
+
+            var hitStopObject = new GameObject("HitStopManager");
+            hitStopObject.AddComponent<HitStopManager>();
+        }
+
         private void EnsureVfxManager()
         {
             if (VfxManager.Instance != null || FindFirstObjectByType<VfxManager>() != null)
@@ -382,6 +418,11 @@ namespace NeonSurvivor
             if (mainCamera.GetComponent<ScreenShake>() == null)
             {
                 mainCamera.gameObject.AddComponent<ScreenShake>();
+            }
+
+            if (mainCamera.GetComponent<CameraPunchZoom>() == null)
+            {
+                mainCamera.gameObject.AddComponent<CameraPunchZoom>();
             }
         }
 

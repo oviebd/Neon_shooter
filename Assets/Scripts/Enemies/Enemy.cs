@@ -107,14 +107,23 @@ namespace NeonSurvivor
             }
         }
 
-        public void TakeDamage(float damage)
+        public void TakeDamage(float damage, bool isCrit = false)
         {
             _currentHealth -= damage;
             PlayHitFlash();
+            DamageNumberManager.Instance?.Spawn(transform.position, damage, isCrit);
 
             if (_currentHealth <= 0f)
             {
-                Die();
+                Die(isCrit);
+                return;
+            }
+
+            AudioManager.Instance?.PlayEnemyHit();
+
+            if (isCrit)
+            {
+                HitStopManager.Instance?.RequestHitStop();
             }
         }
 
@@ -255,7 +264,7 @@ namespace NeonSurvivor
             }
         }
 
-        private void Die()
+        private void Die(bool lastHitWasCrit = false)
         {
             Vector3 deathPosition = transform.position;
 
@@ -264,8 +273,20 @@ namespace NeonSurvivor
                 _spawnDirector.TrySpawnSplitlings(deathPosition, _runtimeStats);
             }
 
+            AudioManager.Instance?.PlayEnemyDeath(_isElite);
             VfxManager.Instance?.PlayKillBurst(deathPosition, _isElite);
             GameManager.Instance?.RegisterKill(_isElite);
+
+            if (_isElite)
+            {
+                HitStopManager.Instance?.RequestHitStop();
+                CameraPunchZoom.Instance?.Punch();
+            }
+            else if (lastHitWasCrit)
+            {
+                HitStopManager.Instance?.RequestHitStop();
+            }
+
             DropXpOrb();
 
             if (_pool != null)

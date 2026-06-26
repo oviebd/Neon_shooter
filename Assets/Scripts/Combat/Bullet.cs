@@ -13,6 +13,7 @@ namespace NeonSurvivor
         private ObjectPool _pool;
         private Vector2 _direction;
         private float _lifetime;
+        private bool _isCrit;
         private TrailRenderer _trail;
 
         private void Awake()
@@ -36,10 +37,11 @@ namespace NeonSurvivor
             }
         }
 
-        public void Launch(Vector2 direction, float shotDamage, ObjectPool pool)
+        public void Launch(Vector2 direction, ShotDamage shotDamage, ObjectPool pool)
         {
             _direction = direction.sqrMagnitude > 0.001f ? direction.normalized : Vector2.up;
-            damage = shotDamage;
+            damage = shotDamage.Amount;
+            _isCrit = shotDamage.IsCrit;
             _pool = pool;
             _lifetime = 0f;
 
@@ -67,7 +69,7 @@ namespace NeonSurvivor
 
             if (other.TryGetComponent<IDamageable>(out IDamageable damageable))
             {
-                damageable.TakeDamage(damage);
+                damageable.TakeDamage(damage, _isCrit);
             }
 
             Release();

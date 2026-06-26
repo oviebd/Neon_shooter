@@ -233,11 +233,13 @@ namespace NeonSurvivor
 
         private static void OnRetryPressed()
         {
+            AudioManager.Instance?.PlayUiClick();
             GameManager.Instance?.RetryRun();
         }
 
         private static void OnRevivePressed()
         {
+            AudioManager.Instance?.PlayUiClick();
             GameManager.Instance?.OnWatchAdRevive();
         }
     }

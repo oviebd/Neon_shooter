@@ -23,12 +23,14 @@ MonoBehaviour:
   swarmClusterSpreadRadius: 0.5
   stages:
   - timeThreshold: 0
-    spawnInterval: 2.5
+    spawnInterval: 1
     spawnIntervalDecayPerSecond: 0
     minSpawnInterval: 0.3
     enemyWeights:
     - enemyType: 0
-      weight: 1
+      weight: 0.1
+    - enemyType: 4
+      weight: 0.9
   - timeThreshold: 60
     spawnInterval: 2
     spawnIntervalDecayPerSecond: 0
