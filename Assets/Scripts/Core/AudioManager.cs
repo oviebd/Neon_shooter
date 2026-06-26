@@ -6,6 +6,8 @@ namespace NeonSurvivor
 {
     public class AudioManager : MonoBehaviour
     {
+        public const string SfxVolumeKey = "NeonSurvivor_SfxVolume";
+
         public static AudioManager Instance { get; private set; }
 
         private const int SfxPoolSize = 16;
@@ -41,8 +43,23 @@ namespace NeonSurvivor
             }
 
             Instance = this;
+            sfxVolume = PlayerPrefs.GetFloat(SfxVolumeKey, sfxVolume);
             BuildSfxPool();
             EnsureLowHpSource();
+        }
+
+        public float SfxVolume => sfxVolume;
+
+        public void SetSfxVolume(float volume)
+        {
+            sfxVolume = Mathf.Clamp01(volume);
+            PlayerPrefs.SetFloat(SfxVolumeKey, sfxVolume);
+            PlayerPrefs.Save();
+
+            if (_lowHpLoopActive && _lowHpSource != null)
+            {
+                _lowHpSource.volume = masterVolume * sfxVolume * lowHpLoopVolume;
+            }
         }
 
         private void Start()

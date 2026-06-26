@@ -65,6 +65,7 @@ namespace NeonSurvivor
             EnsureEnemyManager();
             EnsureSurvivalTimer();
             EnsureGameManager();
+            EnsureHighScoreManager();
             EnsureHapticsManager();
             EnsureAudioManager();
             EnsureVfxManager();
@@ -350,6 +351,17 @@ namespace NeonSurvivor
 
             var managerObject = new GameObject("GameManager");
             managerObject.AddComponent<GameManager>();
+        }
+
+        private static void EnsureHighScoreManager()
+        {
+            if (HighScoreManager.Instance != null || FindFirstObjectByType<HighScoreManager>() != null)
+            {
+                return;
+            }
+
+            var managerObject = new GameObject("HighScoreManager");
+            managerObject.AddComponent<HighScoreManager>();
         }
 
         private static void EnsureHapticsManager()

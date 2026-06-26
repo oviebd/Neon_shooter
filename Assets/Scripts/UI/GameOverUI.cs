@@ -10,6 +10,8 @@ namespace NeonSurvivor
         private GameObject _panelRoot;
         private Text _timeText;
         private Text _killsText;
+        private Text _bestTimeText;
+        private Text _bestKillsText;
         private Button _retryButton;
         private Button _reviveButton;
 
@@ -50,6 +52,9 @@ namespace NeonSurvivor
             }
         }
 
+        private static readonly Color StatColor = new Color(0.85f, 0.92f, 1f, 1f);
+        private static readonly Color NewBestColor = new Color(1f, 0.85f, 0.25f, 1f);
+
         private void RefreshStats()
         {
             GameManager manager = GameManager.Instance;
@@ -58,20 +63,58 @@ namespace NeonSurvivor
                 return;
             }
 
+            float survivalTime = manager.GetSurvivalTime();
+            int killCount = manager.KillCount;
+            HighScoreManager.RunRecordResult recordResult = HighScoreManager.Instance != null
+                ? HighScoreManager.Instance.RecordRun(survivalTime, killCount)
+                : default;
+
             if (_timeText != null)
             {
-                _timeText.text = $"Survived: {GameManager.FormatTime(manager.GetSurvivalTime())}";
+                _timeText.text = FormatRunStat(
+                    "Survived",
+                    GameManager.FormatTime(survivalTime),
+                    recordResult.NewBestTime);
+                _timeText.color = recordResult.NewBestTime ? NewBestColor : StatColor;
             }
 
             if (_killsText != null)
             {
-                _killsText.text = $"Kills: {manager.KillCount}";
+                _killsText.text = FormatRunStat(
+                    "Kills",
+                    killCount.ToString(),
+                    recordResult.NewBestKills);
+                _killsText.color = recordResult.NewBestKills ? NewBestColor : StatColor;
+            }
+
+            float bestTime = HighScoreManager.GetBestSurvivalTime();
+            int bestKills = HighScoreManager.GetBestKillCount();
+
+            if (_bestTimeText != null)
+            {
+                _bestTimeText.text = bestTime > 0f
+                    ? $"Best Time: {GameManager.FormatTime(bestTime)}"
+                    : "Best Time: --:--";
+                _bestTimeText.color = StatColor;
+            }
+
+            if (_bestKillsText != null)
+            {
+                _bestKillsText.text = bestKills > 0
+                    ? $"Best Kills: {bestKills}"
+                    : "Best Kills: 0";
+                _bestKillsText.color = StatColor;
             }
 
             if (_reviveButton != null)
             {
                 _reviveButton.interactable = !manager.HasRevivedThisRun;
             }
+        }
+
+        private static string FormatRunStat(string label, string value, bool isNewBest)
+        {
+            return isNewBest ? $"{label}: {value}  New Best!" : $"{label}: {value}";
         }
 
         private void EnsureUiBuilt()
@@ -107,11 +150,13 @@ namespace NeonSurvivor
             panelBackground.raycastTarget = true;
 
             CreateHeader(_panelRoot.transform, "Game Over", -120f, 64);
-            _timeText = CreateStatText(_panelRoot.transform, "TimeStat", "Survived: 00:00", -40f);
-            _killsText = CreateStatText(_panelRoot.transform, "KillsStat", "Kills: 0", 20f);
+            _timeText = CreateStatText(_panelRoot.transform, "TimeStat", "Survived: 00:00", -60f);
+            _killsText = CreateStatText(_panelRoot.transform, "KillsStat", "Kills: 0", 0f);
+            _bestTimeText = CreateStatText(_panelRoot.transform, "BestTimeStat", "Best Time: --:--", 60f);
+            _bestKillsText = CreateStatText(_panelRoot.transform, "BestKillsStat", "Best Kills: 0", 120f);
 
-            _retryButton = CreateButton(_panelRoot.transform, "RetryButton", "Retry", -180f, OnRetryPressed);
-            _reviveButton = CreateButton(_panelRoot.transform, "ReviveButton", "Revive (Watch Ad)", -300f, OnRevivePressed);
+            _retryButton = CreateButton(_panelRoot.transform, "RetryButton", "Retry", -200f, OnRetryPressed);
+            _reviveButton = CreateButton(_panelRoot.transform, "ReviveButton", "Revive (Watch Ad)", -320f, OnRevivePressed);
 
             var reviveHint = new GameObject("ReviveHint");
             reviveHint.transform.SetParent(_panelRoot.transform, false);
@@ -119,7 +164,7 @@ namespace NeonSurvivor
             hintRect.anchorMin = new Vector2(0.5f, 0.5f);
             hintRect.anchorMax = new Vector2(0.5f, 0.5f);
             hintRect.pivot = new Vector2(0.5f, 0.5f);
-            hintRect.anchoredPosition = new Vector2(0f, -380f);
+            hintRect.anchoredPosition = new Vector2(0f, -400f);
             hintRect.sizeDelta = new Vector2(800f, 48f);
             Text hintText = reviveHint.AddComponent<Text>();
             hintText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -134,8 +179,29 @@ namespace NeonSurvivor
             Transform panel = _panelRoot.transform;
             _timeText = panel.Find("TimeStat")?.GetComponent<Text>();
             _killsText = panel.Find("KillsStat")?.GetComponent<Text>();
+            _bestTimeText = panel.Find("BestTimeStat")?.GetComponent<Text>();
+            _bestKillsText = panel.Find("BestKillsStat")?.GetComponent<Text>();
             _retryButton = panel.Find("RetryButton")?.GetComponent<Button>();
             _reviveButton = panel.Find("ReviveButton")?.GetComponent<Button>();
+            EnsureLegacyBestStats();
+        }
+
+        private void EnsureLegacyBestStats()
+        {
+            if (_panelRoot == null)
+            {
+                return;
+            }
+
+            if (_bestTimeText == null)
+            {
+                _bestTimeText = CreateStatText(_panelRoot.transform, "BestTimeStat", "Best Time: --:--", 60f);
+            }
+
+            if (_bestKillsText == null)
+            {
+                _bestKillsText = CreateStatText(_panelRoot.transform, "BestKillsStat", "Best Kills: 0", 120f);
+            }
         }
 
         private void WireButtons()

@@ -35,6 +35,7 @@ namespace NeonSurvivor.Editor
             int created = 0;
             created += EnsureComponent<ArenaBootstrap>("ArenaBootstrap");
             created += EnsureComponent<GameManager>("GameManager");
+            created += EnsureComponent<HighScoreManager>("HighScoreManager");
             created += EnsureComponent<AudioManager>("AudioManager");
             created += EnsureComponent<HapticsManager>("HapticsManager");
             created += EnsureComponent<VfxManager>("VfxManager");

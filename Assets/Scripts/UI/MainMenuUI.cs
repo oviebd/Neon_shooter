@@ -6,11 +6,19 @@ namespace NeonSurvivor
 {
     public class MainMenuUI : MonoBehaviour
     {
+        private Text _bestTimeText;
+        private Text _bestKillsText;
+
         private void Awake()
         {
             EnsureCanvasScale();
             EnsureEventSystem();
             EnsureUiBuilt();
+        }
+
+        private void OnEnable()
+        {
+            RefreshHighScores();
         }
 
         private void EnsureCanvasScale()
@@ -24,11 +32,33 @@ namespace NeonSurvivor
 
         private void EnsureUiBuilt()
         {
-            if (transform.Find("MainMenuPanel") != null)
+            Transform panelTransform = transform.Find("MainMenuPanel");
+            if (panelTransform == null)
+            {
+                BuildMainMenuPanel();
+                panelTransform = transform.Find("MainMenuPanel");
+            }
+
+            EnsureHighScoreDisplay(panelTransform);
+            EnsureSettingsButton(panelTransform);
+            EnsureSettingsUi();
+            RefreshHighScores();
+        }
+
+        private void EnsureSettingsUi()
+        {
+            if (SettingsUI.Instance != null || GetComponentInChildren<SettingsUI>(true) != null)
             {
                 return;
             }
 
+            var settingsObject = new GameObject("SettingsUI");
+            settingsObject.transform.SetParent(transform, false);
+            settingsObject.AddComponent<SettingsUI>();
+        }
+
+        private void BuildMainMenuPanel()
+        {
             Canvas canvas = GetComponent<Canvas>();
             if (canvas == null)
             {
@@ -69,6 +99,109 @@ namespace NeonSurvivor
             subtitleText.fontSize = 28;
             subtitleText.alignment = TextAnchor.MiddleCenter;
             subtitleText.color = new Color(0.65f, 0.75f, 0.9f, 1f);
+        }
+
+        private void EnsureHighScoreDisplay(Transform panelTransform)
+        {
+            if (panelTransform == null)
+            {
+                return;
+            }
+
+            _bestTimeText = EnsureStatText(panelTransform, "BestTimeStat", 200f, _bestTimeText);
+            _bestKillsText = EnsureStatText(panelTransform, "BestKillsStat", 150f, _bestKillsText);
+        }
+
+        private static Text EnsureStatText(Transform parent, string name, float y, Text existing)
+        {
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            Transform statTransform = parent.Find(name);
+            if (statTransform != null)
+            {
+                return statTransform.GetComponent<Text>();
+            }
+
+            var statObject = new GameObject(name);
+            statObject.transform.SetParent(parent, false);
+            RectTransform statRect = statObject.AddComponent<RectTransform>();
+            statRect.anchorMin = new Vector2(0.5f, 0.5f);
+            statRect.anchorMax = new Vector2(0.5f, 0.5f);
+            statRect.pivot = new Vector2(0.5f, 0.5f);
+            statRect.anchoredPosition = new Vector2(0f, y);
+            statRect.sizeDelta = new Vector2(800f, 48f);
+
+            Text statText = statObject.AddComponent<Text>();
+            statText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            statText.fontSize = 30;
+            statText.alignment = TextAnchor.MiddleCenter;
+            statText.color = new Color(0.8f, 0.88f, 1f, 1f);
+            return statText;
+        }
+
+        private void EnsureSettingsButton(Transform panelTransform)
+        {
+            if (panelTransform == null || panelTransform.Find("SettingsButton") != null)
+            {
+                return;
+            }
+
+            var buttonObject = new GameObject("SettingsButton");
+            buttonObject.transform.SetParent(panelTransform, false);
+            RectTransform buttonRect = buttonObject.AddComponent<RectTransform>();
+            buttonRect.anchorMin = new Vector2(1f, 1f);
+            buttonRect.anchorMax = new Vector2(1f, 1f);
+            buttonRect.pivot = new Vector2(1f, 1f);
+            buttonRect.anchoredPosition = new Vector2(-32f, -32f);
+            buttonRect.sizeDelta = new Vector2(160f, 72f);
+
+            Image buttonImage = buttonObject.AddComponent<Image>();
+            buttonImage.color = new Color(0.12f, 0.18f, 0.32f, 0.98f);
+
+            Button button = buttonObject.AddComponent<Button>();
+            ColorBlock colors = button.colors;
+            colors.highlightedColor = new Color(0.2f, 0.28f, 0.45f, 1f);
+            colors.pressedColor = new Color(0.28f, 0.38f, 0.58f, 1f);
+            button.colors = colors;
+            button.onClick.AddListener(OnSettingsPressed);
+
+            var labelObject = new GameObject("Label");
+            labelObject.transform.SetParent(buttonObject.transform, false);
+            RectTransform labelRect = labelObject.AddComponent<RectTransform>();
+            labelRect.anchorMin = Vector2.zero;
+            labelRect.anchorMax = Vector2.one;
+            labelRect.offsetMin = Vector2.zero;
+            labelRect.offsetMax = Vector2.zero;
+
+            Text labelText = labelObject.AddComponent<Text>();
+            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            labelText.text = "Settings";
+            labelText.fontSize = 26;
+            labelText.alignment = TextAnchor.MiddleCenter;
+            labelText.color = Color.white;
+        }
+
+        private void RefreshHighScores()
+        {
+            float bestTime = HighScoreManager.GetBestSurvivalTime();
+            int bestKills = HighScoreManager.GetBestKillCount();
+
+            if (_bestTimeText != null)
+            {
+                _bestTimeText.text = bestTime > 0f
+                    ? $"Best Time: {GameManager.FormatTime(bestTime)}"
+                    : "Best Time: --:--";
+            }
+
+            if (_bestKillsText != null)
+            {
+                _bestKillsText.text = bestKills > 0
+                    ? $"Best Kills: {bestKills}"
+                    : "Best Kills: 0";
+            }
         }
 
         private static void CreateTitle(Transform parent)
@@ -142,6 +275,12 @@ namespace NeonSurvivor
             }
 
             UnityEngine.SceneManagement.SceneManager.LoadScene(GameManager.ArenaSceneName);
+        }
+
+        private static void OnSettingsPressed()
+        {
+            AudioManager.Instance?.PlayUiClick();
+            SettingsUI.Instance?.Show();
         }
 
         private static void OnSubscribePressed()

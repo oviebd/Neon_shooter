@@ -7,9 +7,13 @@ namespace NeonSurvivor
     /// </summary>
     public class HapticsManager : MonoBehaviour
     {
+        public const string HapticsEnabledKey = "NeonSurvivor_HapticsEnabled";
+
         public static HapticsManager Instance { get; private set; }
 
         [SerializeField] private bool hapticsEnabled = true;
+
+        public bool IsEnabled => hapticsEnabled;
 
         private void Awake()
         {
@@ -20,6 +24,7 @@ namespace NeonSurvivor
             }
 
             Instance = this;
+            hapticsEnabled = PlayerPrefs.GetInt(HapticsEnabledKey, hapticsEnabled ? 1 : 0) == 1;
         }
 
         private void OnDestroy()
@@ -53,6 +58,8 @@ namespace NeonSurvivor
         public void SetEnabled(bool enabled)
         {
             hapticsEnabled = enabled;
+            PlayerPrefs.SetInt(HapticsEnabledKey, enabled ? 1 : 0);
+            PlayerPrefs.Save();
         }
 
         private static void Vibrate()

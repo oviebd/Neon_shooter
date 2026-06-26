@@ -26,6 +26,9 @@ namespace NeonSurvivor.Editor
             var gameManagerObject = new GameObject("GameManager");
             gameManagerObject.AddComponent<GameManager>();
 
+            var highScoreObject = new GameObject("HighScoreManager");
+            highScoreObject.AddComponent<HighScoreManager>();
+
             var canvasObject = new GameObject("Canvas");
             Canvas canvas = canvasObject.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -34,6 +37,10 @@ namespace NeonSurvivor.Editor
             scaler.referenceResolution = new Vector2(1080f, 1920f);
             canvasObject.AddComponent<GraphicRaycaster>();
             canvasObject.AddComponent<MainMenuUI>();
+
+            var settingsUiObject = new GameObject("SettingsUI");
+            settingsUiObject.transform.SetParent(canvasObject.transform, false);
+            settingsUiObject.AddComponent<SettingsUI>();
 
             var eventSystemObject = new GameObject("EventSystem");
             eventSystemObject.AddComponent<UnityEngine.EventSystems.EventSystem>();

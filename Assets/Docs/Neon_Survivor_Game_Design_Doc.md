@@ -144,6 +144,9 @@ All passives stack additively across a run.
 | **Hit-stop** | 🔜 | Brief `Time.timeScale` dip (~0.05 for 2–3 frames) on crits/Elite kills for punch |
 | **Camera punch/zoom** | 🔜 | Brief FOV/ortho-size pulse on level-up + Elite kill, layered on existing screen shake |
 | Music | 💤 | No conventional music per project constraint; optional toggle-able halal/nasheed background track, off by default |
+| **Directional threat indicators** | 🔜 | Edge-of-screen pulsing arrows pointing toward off-screen Elite spawns (gold), Tank spawns (red), Swarm Event trigger points (yellow, larger pulse). Clamped inside safe-area margin (notch-aware). Fades once the actual threat enters the camera viewport. No minimap/radar — see decision rationale below. |
+
+**Decision: directional indicators only, no minimap/radar.** Considered and deliberately rejected a literal minimap — on a phone screen, a persistent radar UI competes with HP/XP bars, ability buttons, joystick, and damage numbers for already-scarce screen space, and rewards advance-planning awareness rather than the immediate-reaction skill expression (Dash timing, positioning, Shield use) the core loop is built around. Edge indicators solve the actual problem (sudden off-screen threats) without a permanent UI element pulling focus away from the action.
 
 ### Art Assets
 - Kenney Top-Down Shooter pack (sprites), Kenney Particle Pack (`spark_02`, `star_03`), Kenney UI Pack.

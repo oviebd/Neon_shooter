@@ -90,6 +90,19 @@ namespace NeonSurvivor
             Button button = buttonObject.AddComponent<Button>();
             button.targetGraphic = background;
             button.interactable = interactable;
+            ApplyAbilityButtonColors(button, interactable);
+
+            var pressedOverlayObject = new GameObject("PressedOverlay");
+            pressedOverlayObject.transform.SetParent(buttonObject.transform, false);
+            RectTransform pressedRect = pressedOverlayObject.AddComponent<RectTransform>();
+            pressedRect.anchorMin = Vector2.zero;
+            pressedRect.anchorMax = Vector2.one;
+            pressedRect.offsetMin = Vector2.zero;
+            pressedRect.offsetMax = Vector2.zero;
+            Image pressedOverlay = pressedOverlayObject.AddComponent<Image>();
+            pressedOverlay.color = new Color(0.45f, 0.85f, 1f, 0.35f);
+            pressedOverlay.raycastTarget = false;
+            pressedOverlay.gameObject.SetActive(false);
 
             var iconObject = new GameObject("Label");
             iconObject.transform.SetParent(buttonObject.transform, false);
@@ -138,7 +151,33 @@ namespace NeonSurvivor
             chargeText.raycastTarget = false;
             chargeText.gameObject.SetActive(false);
 
-            return new AbilityButtonWidget(button, cooldownFill, chargeText);
+            return new AbilityButtonWidget(button, background, cooldownFill, chargeText, pressedOverlay);
+        }
+
+        private static void ApplyAbilityButtonColors(Button button, bool interactable)
+        {
+            ColorBlock colors = button.colors;
+            colors.normalColor = new Color(0.08f, 0.12f, 0.2f, 0.92f);
+            colors.highlightedColor = new Color(0.14f, 0.2f, 0.32f, 0.98f);
+            colors.pressedColor = new Color(0.22f, 0.42f, 0.58f, 1f);
+            colors.selectedColor = colors.highlightedColor;
+            colors.disabledColor = new Color(0.06f, 0.08f, 0.14f, 0.72f);
+            colors.colorMultiplier = 1f;
+            colors.fadeDuration = 0.08f;
+            button.colors = colors;
+            button.transition = Selectable.Transition.ColorTint;
+        }
+
+        private static void EnsureTouchTargetSize(Transform buttonTransform)
+        {
+            if (buttonTransform is not RectTransform rect)
+            {
+                return;
+            }
+
+            rect.sizeDelta = new Vector2(
+                Mathf.Max(rect.sizeDelta.x, ButtonSize),
+                Mathf.Max(rect.sizeDelta.y, ButtonSize));
         }
 
         private void BindExistingWidgets()
@@ -148,12 +187,15 @@ namespace NeonSurvivor
 
             if (shieldTransform != null)
             {
+                EnsureTouchTargetSize(shieldTransform);
                 _shieldButton = AbilityButtonWidget.FromExisting(shieldTransform);
             }
 
             if (dashTransform != null)
             {
+                EnsureTouchTargetSize(dashTransform);
                 _dashButton = AbilityButtonWidget.FromExisting(dashTransform);
+                ApplyAbilityButtonColors(_dashButton.Button, _dashButton.Button.interactable);
                 _dashButton.Button.onClick.RemoveListener(HandleDashPressed);
                 _dashButton.Button.onClick.AddListener(HandleDashPressed);
             }
@@ -222,7 +264,9 @@ namespace NeonSurvivor
 
             float normalized = total > 0f ? remaining / total : 0f;
             _dashButton.SetCooldownFill(normalized);
-            _dashButton.Button.interactable = remaining <= 0f;
+            bool ready = remaining <= 0f;
+            _dashButton.Button.interactable = ready;
+            _dashButton.SetReadyVisual(ready);
         }
 
         private void HandleShieldChargesChanged(int charges, int maxCharges)
@@ -235,6 +279,7 @@ namespace NeonSurvivor
             bool hasCharges = charges > 0;
             _shieldButton.SetChargeText(hasCharges ? charges.ToString() : string.Empty);
             _shieldButton.ChargeText.gameObject.SetActive(hasCharges);
+            _shieldButton.SetReadyVisual(hasCharges);
 
             if (hasCharges)
             {
@@ -278,21 +323,69 @@ namespace NeonSurvivor
         {
             public Button Button { get; }
             public Text ChargeText { get; }
+            private readonly Image _background;
             private readonly Image _cooldownFill;
+            private readonly Image _pressedOverlay;
 
-            public AbilityButtonWidget(Button button, Image cooldownFill, Text chargeText)
+            public AbilityButtonWidget(
+                Button button,
+                Image background,
+                Image cooldownFill,
+                Text chargeText,
+                Image pressedOverlay)
             {
                 Button = button;
+                _background = background;
                 _cooldownFill = cooldownFill;
                 ChargeText = chargeText;
+                _pressedOverlay = pressedOverlay;
+
+                if (Button != null)
+                {
+                    Button.onClick.AddListener(HandlePressedVisual);
+                }
             }
 
             public static AbilityButtonWidget FromExisting(Transform root)
             {
                 Button button = root.GetComponent<Button>();
+                Image background = root.GetComponent<Image>();
                 Image cooldownFill = root.Find("CooldownFill")?.GetComponent<Image>();
                 Text chargeText = root.Find("ChargeText")?.GetComponent<Text>();
-                return new AbilityButtonWidget(button, cooldownFill, chargeText);
+                Image pressedOverlay = root.Find("PressedOverlay")?.GetComponent<Image>();
+                return new AbilityButtonWidget(button, background, cooldownFill, chargeText, pressedOverlay);
+            }
+
+            public void SetReadyVisual(bool ready)
+            {
+                if (_background == null)
+                {
+                    return;
+                }
+
+                _background.color = ready
+                    ? new Color(0.1f, 0.16f, 0.26f, 0.96f)
+                    : new Color(0.06f, 0.08f, 0.14f, 0.72f);
+            }
+
+            private void HandlePressedVisual()
+            {
+                if (_pressedOverlay == null || !Button.interactable)
+                {
+                    return;
+                }
+
+                _pressedOverlay.gameObject.SetActive(true);
+                Button.StartCoroutine(HidePressedOverlayAfterDelay(0.12f));
+            }
+
+            private System.Collections.IEnumerator HidePressedOverlayAfterDelay(float delay)
+            {
+                yield return new WaitForSecondsRealtime(delay);
+                if (_pressedOverlay != null)
+                {
+                    _pressedOverlay.gameObject.SetActive(false);
+                }
             }
 
             public void SetCooldownFill(float normalizedRemaining)

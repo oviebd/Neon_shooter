@@ -3,11 +3,22 @@ using UnityEngine;
 
 namespace NeonSurvivor
 {
+    public enum VfxQualityLevel
+    {
+        Low = 0,
+        High = 1
+    }
+
     public class VfxManager : MonoBehaviour
     {
+        public const string VfxQualityKey = "NeonSurvivor_VfxQuality";
+
         public static VfxManager Instance { get; private set; }
 
         private const int PoolSize = 12;
+        private const float LowQualityParticleMultiplier = 0.5f;
+
+        [SerializeField] private VfxQualityLevel quality = VfxQualityLevel.High;
 
         [SerializeField] private Texture2D killBurstTexture;
         [SerializeField] private Texture2D eliteKillBurstTexture;
@@ -24,8 +35,21 @@ namespace NeonSurvivor
             }
 
             Instance = this;
+            quality = (VfxQualityLevel)PlayerPrefs.GetInt(VfxQualityKey, (int)quality);
             EnsureDefaultTextures();
             BuildPool();
+        }
+
+        public VfxQualityLevel Quality => quality;
+
+        public float ParticleCountMultiplier =>
+            quality == VfxQualityLevel.Low ? LowQualityParticleMultiplier : 1f;
+
+        public void SetQuality(VfxQualityLevel newQuality)
+        {
+            quality = newQuality;
+            PlayerPrefs.SetInt(VfxQualityKey, (int)quality);
+            PlayerPrefs.Save();
         }
 
         private void EnsureDefaultTextures()
