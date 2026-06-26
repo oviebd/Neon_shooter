@@ -77,5 +77,41 @@ namespace NeonSurvivor
 
             return nearest;
         }
+
+        public void CollectWithinRadius(
+            Vector3 position,
+            float radius,
+            List<Transform> results,
+            ICollection<Transform> excluded = null)
+        {
+            results.Clear();
+            float sqrRadius = radius * radius;
+
+            for (int i = _activeEnemies.Count - 1; i >= 0; i--)
+            {
+                Transform enemy = _activeEnemies[i];
+                if (enemy == null)
+                {
+                    _activeEnemies.RemoveAt(i);
+                    continue;
+                }
+
+                if (!enemy.gameObject.activeInHierarchy)
+                {
+                    continue;
+                }
+
+                if (excluded != null && excluded.Contains(enemy))
+                {
+                    continue;
+                }
+
+                float sqrDistance = ((Vector2)enemy.position - (Vector2)position).sqrMagnitude;
+                if (sqrDistance <= sqrRadius)
+                {
+                    results.Add(enemy);
+                }
+            }
+        }
     }
 }

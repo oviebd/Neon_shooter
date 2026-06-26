@@ -15,5 +15,5 @@ MonoBehaviour:
   displayName: Iron Skin
   description: Flat damage reduction +5
   icon: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
-  effectType: 8
+  effectType: 10
   value: 5

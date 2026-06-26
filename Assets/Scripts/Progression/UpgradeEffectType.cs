@@ -10,6 +10,8 @@ namespace NeonSurvivor
         CritChance,
         UnlockShotgun,
         UnlockOrbitBlades,
+        UnlockHomingMissiles,
+        UnlockChainLightning,
         DamageReduction
     }
 }

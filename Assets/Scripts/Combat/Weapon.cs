@@ -4,12 +4,18 @@ namespace NeonSurvivor
 {
     public abstract class Weapon : MonoBehaviour
     {
+        public const int MaxLevel = 3;
+
         [Header("Weapon")]
         [SerializeField] protected float fireRate = 2.5f;
         [SerializeField] protected float damage = 10f;
+        [SerializeField] protected int level = 1;
         [SerializeField] protected Transform firePoint;
 
         private float _cooldown;
+
+        public int Level => level;
+        public bool CanLevelUp => level < MaxLevel;
 
         protected Transform FirePoint => firePoint != null ? firePoint : transform.root;
 
@@ -43,6 +49,27 @@ namespace NeonSurvivor
         protected abstract bool TryFire();
 
         public virtual void RefreshFromPlayerStats()
+        {
+        }
+
+        public void SetLevel(int newLevel)
+        {
+            level = Mathf.Clamp(newLevel, 1, MaxLevel);
+            ApplyLevelScaling();
+        }
+
+        public void LevelUp()
+        {
+            if (!CanLevelUp)
+            {
+                return;
+            }
+
+            level++;
+            ApplyLevelScaling();
+        }
+
+        protected virtual void ApplyLevelScaling()
         {
         }
 

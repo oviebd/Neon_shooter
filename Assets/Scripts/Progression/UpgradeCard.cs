@@ -26,8 +26,10 @@ namespace NeonSurvivor
 
             return effectType switch
             {
-                UpgradeEffectType.UnlockShotgun => !stats.HasShotgun,
-                UpgradeEffectType.UnlockOrbitBlades => !stats.HasOrbitBlades,
+                UpgradeEffectType.UnlockShotgun => stats.ShotgunLevel < Weapon.MaxLevel,
+                UpgradeEffectType.UnlockOrbitBlades => stats.OrbitBladesLevel < Weapon.MaxLevel,
+                UpgradeEffectType.UnlockHomingMissiles => !stats.HasHomingMissiles,
+                UpgradeEffectType.UnlockChainLightning => !stats.HasChainLightning,
                 _ => true
             };
         }

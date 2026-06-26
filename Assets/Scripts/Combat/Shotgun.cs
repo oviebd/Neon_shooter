@@ -7,11 +7,14 @@ namespace NeonSurvivor
         [Header("Shotgun")]
         [SerializeField] private ObjectPool bulletPool;
         [SerializeField] private float targetingRange = 12f;
-        [SerializeField] private int pelletCount = 5;
+        [SerializeField] private int basePelletCount = 5;
+        [SerializeField] private float baseDamage = 7f;
         [SerializeField] private float spreadAngle = 35f;
         [SerializeField] private ParticleSystem muzzleFlash;
         [SerializeField] private MuzzleFlash muzzleFlashEffect;
         [SerializeField] private string enemyTag = "Enemy";
+
+        private int _pelletCount;
 
         public void Configure(ObjectPool pool, Transform firePointTransform, MuzzleFlash flashEffect)
         {
@@ -28,7 +31,9 @@ namespace NeonSurvivor
         protected override void Awake()
         {
             fireRate = 1.1f;
-            damage = 7f;
+            level = 1;
+            _pelletCount = basePelletCount;
+            damage = baseDamage;
 
             if (muzzleFlashEffect == null)
             {
@@ -41,6 +46,13 @@ namespace NeonSurvivor
             }
 
             base.Awake();
+            ApplyLevelScaling();
+        }
+
+        protected override void ApplyLevelScaling()
+        {
+            damage = baseDamage + (level - 1) * 2f;
+            _pelletCount = basePelletCount + (level - 1) * 2;
         }
 
         protected override bool TryFire()
@@ -61,11 +73,11 @@ namespace NeonSurvivor
             ShotDamage shotDamage = GetShotDamage();
             float halfSpread = spreadAngle * 0.5f;
             float startAngle = -halfSpread;
-            float step = pelletCount > 1 ? spreadAngle / (pelletCount - 1) : 0f;
+            float step = _pelletCount > 1 ? spreadAngle / (_pelletCount - 1) : 0f;
 
-            for (int i = 0; i < pelletCount; i++)
+            for (int i = 0; i < _pelletCount; i++)
             {
-                float angle = pelletCount > 1 ? startAngle + step * i : 0f;
+                float angle = _pelletCount > 1 ? startAngle + step * i : 0f;
                 Vector2 direction = Rotate(baseDirection, angle);
 
                 Bullet bullet = bulletPool.Get<Bullet>();

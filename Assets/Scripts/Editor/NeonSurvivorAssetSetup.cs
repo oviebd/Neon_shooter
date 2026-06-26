@@ -18,6 +18,8 @@ namespace NeonSurvivor.Editor
         private const string SplitterEnemyPath = PrefabsFolder + "/SplitterEnemy.prefab";
         private const string SplitlingEnemyPath = PrefabsFolder + "/SplitlingEnemy.prefab";
         private const string BulletPath = PrefabsFolder + "/Bullet.prefab";
+        private const string HomingMissilePath = PrefabsFolder + "/HomingMissile.prefab";
+        private const string ChainLightningArcPath = PrefabsFolder + "/ChainLightningArc.prefab";
         private const string XpOrbPath = PrefabsFolder + "/XpOrb.prefab";
         private const string EnemyProjectilePath = PrefabsFolder + "/EnemyProjectile.prefab";
         private const string SpawnConfigPath = ConfigFolder + "/DefaultSpawnConfig.asset";
@@ -43,6 +45,12 @@ namespace NeonSurvivor.Editor
             Sprite orbSprite = LoadBuiltinCircleSprite() ?? bulletSprite;
 
             GameObject bulletPrefab = GetOrCreatePrefab(BulletPath, () => CreateBullet(bulletSprite));
+            GameObject homingMissilePrefab = GetOrCreatePrefab(
+                HomingMissilePath,
+                () => CreateHomingMissile(bulletSprite));
+            GameObject chainLightningArcPrefab = GetOrCreatePrefab(
+                ChainLightningArcPath,
+                () => CreateChainLightningArc());
             GameObject chaserPrefab = GetOrCreatePrefab(ChaserEnemyPath, () => CreateChaserEnemy(enemySprite));
             GameObject shooterPrefab = GetOrCreatePrefab(ShooterEnemyPath, () => CreateShooterEnemy(enemySprite));
             GameObject swarmlingPrefab = GetOrCreatePrefab(SwarmlingEnemyPath, () => CreateSwarmlingEnemy(enemySprite));
@@ -89,6 +97,8 @@ namespace NeonSurvivor.Editor
                 splitterPrefab,
                 splitlingPrefab,
                 bulletPrefab,
+                homingMissilePrefab,
+                chainLightningArcPrefab,
                 xpOrbPrefab,
                 projectilePrefab,
                 spawnConfig,
@@ -156,15 +166,29 @@ namespace NeonSurvivor.Editor
                 GetOrCreateUpgradeCard(
                     UpgradesFolder + "/UnlockShotgun.asset",
                     "Shotgun Blast",
-                    "Unlock spread shotgun (5 pellets)",
+                    "Unlock or level up shotgun (more pellets + damage)",
                     UpgradeEffectType.UnlockShotgun,
                     0f,
                     fallbackIcon),
                 GetOrCreateUpgradeCard(
                     UpgradesFolder + "/UnlockOrbitBlades.asset",
                     "Orbit Blades",
-                    "Unlock rotating blades around you",
+                    "Unlock or level up orbit blades (more blades + damage)",
                     UpgradeEffectType.UnlockOrbitBlades,
+                    0f,
+                    fallbackIcon),
+                GetOrCreateUpgradeCard(
+                    UpgradesFolder + "/UnlockHomingMissiles.asset",
+                    "Homing Missiles",
+                    "Unlock homing missiles with AoE explosions",
+                    UpgradeEffectType.UnlockHomingMissiles,
+                    0f,
+                    fallbackIcon),
+                GetOrCreateUpgradeCard(
+                    UpgradesFolder + "/UnlockChainLightning.asset",
+                    "Chain Lightning",
+                    "Unlock chain lightning that arcs between enemies",
+                    UpgradeEffectType.UnlockChainLightning,
                     0f,
                     fallbackIcon),
                 GetOrCreateUpgradeCard(
@@ -500,6 +524,35 @@ namespace NeonSurvivor.Editor
             return bulletObject;
         }
 
+        private static GameObject CreateHomingMissile(Sprite sprite)
+        {
+            var missileObject = new GameObject("HomingMissile");
+            missileObject.transform.localScale = new Vector3(0.2f, 0.28f, 1f);
+
+            SpriteRenderer spriteRenderer = missileObject.AddComponent<SpriteRenderer>();
+            spriteRenderer.sprite = sprite;
+            spriteRenderer.color = new Color(1f, 0.55f, 0.15f, 1f);
+            spriteRenderer.sortingOrder = 5;
+
+            Rigidbody2D body = missileObject.AddComponent<Rigidbody2D>();
+            body.bodyType = RigidbodyType2D.Kinematic;
+
+            CircleCollider2D collider = missileObject.AddComponent<CircleCollider2D>();
+            collider.isTrigger = true;
+            collider.radius = 0.14f;
+
+            missileObject.AddComponent<HomingMissileProjectile>();
+            return missileObject;
+        }
+
+        private static GameObject CreateChainLightningArc()
+        {
+            var arcObject = new GameObject("ChainLightningArc");
+            arcObject.AddComponent<LineRenderer>();
+            arcObject.AddComponent<ChainLightningArc>();
+            return arcObject;
+        }
+
         private static GameObject CreateEnemyProjectile(Sprite sprite)
         {
             var projectileObject = new GameObject("EnemyProjectile");
@@ -573,6 +626,8 @@ namespace NeonSurvivor.Editor
             GameObject splitterPrefab,
             GameObject splitlingPrefab,
             GameObject bulletPrefab,
+            GameObject homingMissilePrefab,
+            GameObject chainLightningArcPrefab,
             GameObject xpOrbPrefab,
             GameObject projectilePrefab,
             SpawnConfig spawnConfig,
@@ -598,6 +653,9 @@ namespace NeonSurvivor.Editor
                 serializedBootstrap.FindProperty("splitterEnemyPrefab").objectReferenceValue = splitterPrefab;
                 serializedBootstrap.FindProperty("splitlingEnemyPrefab").objectReferenceValue = splitlingPrefab;
                 serializedBootstrap.FindProperty("bulletPrefab").objectReferenceValue = bulletPrefab;
+                serializedBootstrap.FindProperty("homingMissilePrefab").objectReferenceValue = homingMissilePrefab;
+                serializedBootstrap.FindProperty("chainLightningArcPrefab").objectReferenceValue =
+                    chainLightningArcPrefab;
                 serializedBootstrap.FindProperty("xpOrbPrefab").objectReferenceValue = xpOrbPrefab;
                 serializedBootstrap.FindProperty("enemyProjectilePrefab").objectReferenceValue = projectilePrefab;
                 serializedBootstrap.FindProperty("spawnConfig").objectReferenceValue = spawnConfig;

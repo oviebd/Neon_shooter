@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: UnlockShotgun
   m_EditorClassIdentifier: Assembly-CSharp::NeonSurvivor.UpgradeCard
   displayName: Shotgun Blast
-  description: Unlock spread shotgun (5 pellets)
+  description: Unlock or level up shotgun (more pellets + damage)
   icon: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
   effectType: 6
   value: 0

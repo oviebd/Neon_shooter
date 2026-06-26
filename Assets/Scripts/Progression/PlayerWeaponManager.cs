@@ -9,6 +9,8 @@ namespace NeonSurvivor
         [SerializeField] private PulseGun pulseGun;
         [SerializeField] private Shotgun shotgun;
         [SerializeField] private OrbitBlades orbitBlades;
+        [SerializeField] private HomingMissile homingMissile;
+        [SerializeField] private ChainLightning chainLightning;
 
         private void Awake()
         {
@@ -32,26 +34,25 @@ namespace NeonSurvivor
         public void Configure(
             PulseGun pulse,
             Shotgun shotgunWeapon,
-            OrbitBlades orbitWeapon)
+            OrbitBlades orbitWeapon,
+            HomingMissile homingMissileWeapon,
+            ChainLightning chainLightningWeapon)
         {
             pulseGun = pulse;
             shotgun = shotgunWeapon;
             orbitBlades = orbitWeapon;
+            homingMissile = homingMissileWeapon;
+            chainLightning = chainLightningWeapon;
 
-            if (shotgun != null)
-            {
-                shotgun.enabled = false;
-            }
-
-            if (orbitBlades != null)
-            {
-                orbitBlades.enabled = false;
-            }
+            SetWeaponEnabled(shotgun, false);
+            SetWeaponEnabled(orbitBlades, false);
+            SetWeaponEnabled(homingMissile, false);
+            SetWeaponEnabled(chainLightning, false);
 
             RefreshWeaponStats();
         }
 
-        public void UnlockShotgun()
+        public void SetShotgunLevel(int level)
         {
             if (shotgun == null)
             {
@@ -59,10 +60,11 @@ namespace NeonSurvivor
             }
 
             shotgun.enabled = true;
+            shotgun.SetLevel(level);
             RefreshWeaponStats();
         }
 
-        public void UnlockOrbitBlades()
+        public void SetOrbitBladesLevel(int level)
         {
             if (orbitBlades == null)
             {
@@ -70,6 +72,19 @@ namespace NeonSurvivor
             }
 
             orbitBlades.enabled = true;
+            orbitBlades.SetLevel(level);
+            RefreshWeaponStats();
+        }
+
+        public void UnlockHomingMissiles()
+        {
+            SetWeaponEnabled(homingMissile, true);
+            RefreshWeaponStats();
+        }
+
+        public void UnlockChainLightning()
+        {
+            SetWeaponEnabled(chainLightning, true);
             RefreshWeaponStats();
         }
 
@@ -83,6 +98,14 @@ namespace NeonSurvivor
                 }
 
                 weapon.RefreshFromPlayerStats();
+            }
+        }
+
+        private static void SetWeaponEnabled(Weapon weapon, bool enabled)
+        {
+            if (weapon != null)
+            {
+                weapon.enabled = enabled;
             }
         }
     }

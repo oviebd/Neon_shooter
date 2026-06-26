@@ -1030,6 +1030,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5f23ce55959e949a9a400b55823d7d34, type: 2}
   - {fileID: 11400000, guid: 087d61197ad6e4cf3b909194d9c9dfb4, type: 2}
   - {fileID: 11400000, guid: 7c30488c7da754bc99bbc478e4f9e014, type: 2}
+  - {fileID: 11400000, guid: a62abd51254a441349c6767fbfbab1f9, type: 2}
+  - {fileID: 11400000, guid: e0fbc0017ea304825854b586317e3ab5, type: 2}
   - {fileID: 11400000, guid: 16686b66223e640579a2d1455b8b0065, type: 2}
   targetCanvas: {fileID: 1072096338}
   choicesPerLevel: 3
@@ -1704,6 +1706,8 @@ MonoBehaviour:
   splitterEnemyPrefab: {fileID: 760000001, guid: 1f2a3b4c5d6e7488990abcdef1234567, type: 3}
   splitlingEnemyPrefab: {fileID: 770000001, guid: 2f3a4b5c6d7e8488990abcdef1234567, type: 3}
   bulletPrefab: {fileID: 600000001, guid: 563aa11f99ec4b7d8e2e3cf7c199492c, type: 3}
+  homingMissilePrefab: {fileID: 7917938198354894849, guid: 1bc23f9ea41de47da8b44e2d343ac4f5, type: 3}
+  chainLightningArcPrefab: {fileID: 8280116570749683068, guid: 062fac05180654d168cd748cd59ffa18, type: 3}
   xpOrbPrefab: {fileID: 730000001, guid: c3d4e5f6a7b8488990abcdef12345679, type: 3}
   enemyProjectilePrefab: {fileID: 720000001, guid: d4e5f6a7b8c9488990abcdef12345679, type: 3}
   spawnConfig: {fileID: 11400000, guid: e5f6a7b8c9d0488990abcdef12345679, type: 2}
@@ -1714,15 +1718,17 @@ MonoBehaviour:
   splitterConfig: {fileID: 11400000, guid: 08dbad1e7ada74735b576162f6de091c, type: 2}
   splitlingConfig: {fileID: 11400000, guid: f4257319391764018963e4df2e759f06, type: 2}
   upgradeCards:
-  - {fileID: 11400000, guid: 5f23ce55959e949a9a400b55823d7d34, type: 2}
-  - {fileID: 11400000, guid: 9e02a6ecf8b1840a2a33b123161a3514, type: 2}
-  - {fileID: 11400000, guid: dd12364a5300b4b3d82f6672450879ae, type: 2}
-  - {fileID: 11400000, guid: 16686b66223e640579a2d1455b8b0065, type: 2}
-  - {fileID: 11400000, guid: 57863f04111fc44c3a77a9058663b619, type: 2}
   - {fileID: 11400000, guid: aceb18d3f920948f49169b68a22c3f09, type: 2}
+  - {fileID: 11400000, guid: dd12364a5300b4b3d82f6672450879ae, type: 2}
+  - {fileID: 11400000, guid: 9e02a6ecf8b1840a2a33b123161a3514, type: 2}
+  - {fileID: 11400000, guid: 57863f04111fc44c3a77a9058663b619, type: 2}
   - {fileID: 11400000, guid: 458274d4fbe9944d98f2c088d67beb3b, type: 2}
-  - {fileID: 11400000, guid: 7c30488c7da754bc99bbc478e4f9e014, type: 2}
+  - {fileID: 11400000, guid: 5f23ce55959e949a9a400b55823d7d34, type: 2}
   - {fileID: 11400000, guid: 087d61197ad6e4cf3b909194d9c9dfb4, type: 2}
+  - {fileID: 11400000, guid: 7c30488c7da754bc99bbc478e4f9e014, type: 2}
+  - {fileID: 11400000, guid: a62abd51254a441349c6767fbfbab1f9, type: 2}
+  - {fileID: 11400000, guid: e0fbc0017ea304825854b586317e3ab5, type: 2}
+  - {fileID: 11400000, guid: 16686b66223e640579a2d1455b8b0065, type: 2}
 --- !u!1 &612412039
 GameObject:
   m_ObjectHideFlags: 0

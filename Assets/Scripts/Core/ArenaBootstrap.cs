@@ -15,6 +15,8 @@ namespace NeonSurvivor
         private const string SplitterEnemyPrefabPath = "Assets/Prefabs/SplitterEnemy.prefab";
         private const string SplitlingEnemyPrefabPath = "Assets/Prefabs/SplitlingEnemy.prefab";
         private const string BulletPrefabPath = "Assets/Prefabs/Bullet.prefab";
+        private const string HomingMissilePrefabPath = "Assets/Prefabs/HomingMissile.prefab";
+        private const string ChainLightningArcPrefabPath = "Assets/Prefabs/ChainLightningArc.prefab";
         private const string XpOrbPrefabPath = "Assets/Prefabs/XpOrb.prefab";
         private const string EnemyProjectilePrefabPath = "Assets/Prefabs/EnemyProjectile.prefab";
         private const string SpawnConfigPath = "Assets/Config/DefaultSpawnConfig.asset";
@@ -37,6 +39,8 @@ namespace NeonSurvivor
         [SerializeField] private GameObject splitterEnemyPrefab;
         [SerializeField] private GameObject splitlingEnemyPrefab;
         [SerializeField] private GameObject bulletPrefab;
+        [SerializeField] private GameObject homingMissilePrefab;
+        [SerializeField] private GameObject chainLightningArcPrefab;
         [SerializeField] private GameObject xpOrbPrefab;
         [SerializeField] private GameObject enemyProjectilePrefab;
         [SerializeField] private SpawnConfig spawnConfig;
@@ -47,6 +51,11 @@ namespace NeonSurvivor
         [SerializeField] private EnemyTypeConfig splitterConfig;
         [SerializeField] private EnemyTypeConfig splitlingConfig;
         [SerializeField] private UpgradeCard[] upgradeCards;
+
+#if UNITY_EDITOR
+        [Header("Debug (Editor Only)")]
+        [SerializeField] private bool debugAlwaysOfferNewWeapons;
+#endif
 
         private void Awake()
         {
@@ -96,6 +105,8 @@ namespace NeonSurvivor
             changed |= AssignReference(force, ref splitterEnemyPrefab, SplitterEnemyPrefabPath);
             changed |= AssignReference(force, ref splitlingEnemyPrefab, SplitlingEnemyPrefabPath);
             changed |= AssignReference(force, ref bulletPrefab, BulletPrefabPath);
+            changed |= AssignReference(force, ref homingMissilePrefab, HomingMissilePrefabPath);
+            changed |= AssignReference(force, ref chainLightningArcPrefab, ChainLightningArcPrefabPath);
             changed |= AssignReference(force, ref xpOrbPrefab, XpOrbPrefabPath);
             changed |= AssignReference(force, ref enemyProjectilePrefab, EnemyProjectilePrefabPath);
             changed |= AssignReference(force, ref spawnConfig, SpawnConfigPath);
@@ -615,7 +626,11 @@ namespace NeonSurvivor
 
             if (upgradeCards != null && upgradeCards.Length > 0)
             {
+#if UNITY_EDITOR
+                levelUpUi.Configure(upgradeCards, canvas, debugAlwaysOfferNewWeapons);
+#else
                 levelUpUi.Configure(upgradeCards, canvas);
+#endif
             }
             else
             {
@@ -712,8 +727,12 @@ namespace NeonSurvivor
             PulseGun pulseGun = player.GetComponentInChildren<PulseGun>(true);
             Shotgun shotgun = player.GetComponentInChildren<Shotgun>(true);
             OrbitBlades orbitBlades = player.GetComponentInChildren<OrbitBlades>(true);
+            HomingMissile homingMissile = player.GetComponentInChildren<HomingMissile>(true);
+            ChainLightning chainLightning = player.GetComponentInChildren<ChainLightning>(true);
             PlayerWeaponManager weaponManager = player.GetComponent<PlayerWeaponManager>();
-            ObjectPool bulletPool = player.GetComponentInChildren<ObjectPool>(true);
+            ObjectPool bulletPool = FindDeepChild(player, "BulletPool")?.GetComponent<ObjectPool>();
+            ObjectPool missilePool = FindDeepChild(player, "MissilePool")?.GetComponent<ObjectPool>();
+            ObjectPool arcPool = FindDeepChild(player, "ChainLightningArcPool")?.GetComponent<ObjectPool>();
             Transform firePoint = FindDeepChild(player, "FirePoint");
             MuzzleFlash muzzleFlash = player.GetComponentInChildren<MuzzleFlash>(true);
 
@@ -740,6 +759,20 @@ namespace NeonSurvivor
                 bulletPool = poolObject.AddComponent<ObjectPool>();
             }
 
+            if (missilePool == null)
+            {
+                var poolObject = new GameObject("MissilePool");
+                poolObject.transform.SetParent(player, false);
+                missilePool = poolObject.AddComponent<ObjectPool>();
+            }
+
+            if (arcPool == null)
+            {
+                var poolObject = new GameObject("ChainLightningArcPool");
+                poolObject.transform.SetParent(player, false);
+                arcPool = poolObject.AddComponent<ObjectPool>();
+            }
+
             GameObject resolvedBulletPrefab = bulletPrefab != null
                 ? bulletPrefab
                 : bulletPool.Prefab;
@@ -753,6 +786,34 @@ namespace NeonSurvivor
                 Debug.LogError(
                     $"{nameof(ArenaBootstrap)} could not load Bullet prefab at {BulletPrefabPath}. " +
                     "Assign Assets/Prefabs/Bullet.prefab on the ArenaBootstrap component.");
+            }
+
+            GameObject resolvedMissilePrefab = homingMissilePrefab != null
+                ? homingMissilePrefab
+                : missilePool.Prefab;
+
+            if (resolvedMissilePrefab != null)
+            {
+                missilePool.Configure(resolvedMissilePrefab, 16, missilePool.transform);
+            }
+            else
+            {
+                Debug.LogWarning(
+                    $"{nameof(ArenaBootstrap)} could not load Homing Missile prefab at {HomingMissilePrefabPath}.");
+            }
+
+            GameObject resolvedArcPrefab = chainLightningArcPrefab != null
+                ? chainLightningArcPrefab
+                : arcPool.Prefab;
+
+            if (resolvedArcPrefab != null)
+            {
+                arcPool.Configure(resolvedArcPrefab, 8, arcPool.transform);
+            }
+            else
+            {
+                Debug.LogWarning(
+                    $"{nameof(ArenaBootstrap)} could not load Chain Lightning Arc prefab at {ChainLightningArcPrefabPath}.");
             }
 
             if (pulseGun == null)
@@ -776,6 +837,20 @@ namespace NeonSurvivor
                 orbitBlades = orbitObject.AddComponent<OrbitBlades>();
             }
 
+            if (homingMissile == null)
+            {
+                var missileObject = new GameObject("HomingMissile");
+                missileObject.transform.SetParent(player, false);
+                homingMissile = missileObject.AddComponent<HomingMissile>();
+            }
+
+            if (chainLightning == null)
+            {
+                var lightningObject = new GameObject("ChainLightning");
+                lightningObject.transform.SetParent(player, false);
+                chainLightning = lightningObject.AddComponent<ChainLightning>();
+            }
+
             if (weaponManager == null)
             {
                 weaponManager = player.gameObject.AddComponent<PlayerWeaponManager>();
@@ -783,11 +858,13 @@ namespace NeonSurvivor
 
             pulseGun.Configure(bulletPool, firePoint, muzzleFlash);
             shotgun.Configure(bulletPool, firePoint, muzzleFlash);
+            homingMissile.Configure(missilePool, firePoint);
+            chainLightning.Configure(arcPool, firePoint);
 
             SpriteRenderer playerSprite = player.GetComponent<SpriteRenderer>();
             orbitBlades.Configure(playerSprite != null ? playerSprite.sprite : null);
 
-            weaponManager.Configure(pulseGun, shotgun, orbitBlades);
+            weaponManager.Configure(pulseGun, shotgun, orbitBlades, homingMissile, chainLightning);
         }
 
         private static Transform FindDeepChild(Transform parent, string childName)

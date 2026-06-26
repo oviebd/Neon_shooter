@@ -6,7 +6,8 @@ namespace NeonSurvivor
     public class OrbitBlades : Weapon
     {
         [Header("Orbit Blades")]
-        [SerializeField] private int bladeCount = 2;
+        [SerializeField] private int baseBladeCount = 2;
+        [SerializeField] private float baseDamage = 9f;
         [SerializeField] private float orbitRadius = 1.2f;
         [SerializeField] private float rotationSpeed = 180f;
         [SerializeField] private Sprite bladeSprite;
@@ -26,9 +27,18 @@ namespace NeonSurvivor
 
         protected override void Awake()
         {
-            damage = 9f;
+            level = 1;
+            damage = baseDamage;
             base.Awake();
+            ApplyLevelScaling();
             BuildBlades();
+        }
+
+        protected override void ApplyLevelScaling()
+        {
+            damage = baseDamage + (level - 1) * 3f;
+            int bladeCount = baseBladeCount + (level - 1);
+            RebuildBlades(bladeCount);
         }
 
         protected override void Update()
@@ -54,12 +64,26 @@ namespace NeonSurvivor
 
         public void SetBladeCount(int count)
         {
-            bladeCount = Mathf.Clamp(count, 2, 4);
+            RebuildBlades(Mathf.Clamp(count, baseBladeCount, baseBladeCount + MaxLevel - 1));
+        }
+
+        private void RebuildBlades(int count)
+        {
+            if (_blades.Count == count)
+            {
+                return;
+            }
+
             ClearBlades();
-            BuildBlades();
+            BuildBlades(count);
         }
 
         private void BuildBlades()
+        {
+            BuildBlades(baseBladeCount + (level - 1));
+        }
+
+        private void BuildBlades(int bladeCount)
         {
             if (_blades.Count > 0)
             {

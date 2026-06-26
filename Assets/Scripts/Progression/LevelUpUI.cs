@@ -11,6 +11,11 @@ namespace NeonSurvivor
         [SerializeField] private Canvas targetCanvas;
         [SerializeField] private int choicesPerLevel = 3;
 
+#if UNITY_EDITOR
+        [Header("Debug (Editor Only)")]
+        [SerializeField] private bool debugAlwaysOfferNewWeapons;
+#endif
+
         private readonly List<UpgradeCard> _currentChoices = new();
         private GameObject _panelRoot;
         private readonly List<Button> _cardButtons = new();
@@ -40,7 +45,7 @@ namespace NeonSurvivor
             UnsubscribeFromPlayerStats();
         }
 
-        public void Configure(UpgradeCard[] pool, Canvas canvas = null)
+        public void Configure(UpgradeCard[] pool, Canvas canvas = null, bool forceNewWeaponCards = false)
         {
             upgradePool = pool;
 
@@ -48,6 +53,10 @@ namespace NeonSurvivor
             {
                 targetCanvas = canvas;
             }
+
+#if UNITY_EDITOR
+            debugAlwaysOfferNewWeapons = forceNewWeaponCards;
+#endif
 
             SubscribeToPlayerStats();
         }
@@ -144,7 +153,16 @@ namespace NeonSurvivor
             }
 
             var picks = new List<UpgradeCard>();
-            for (int i = 0; i < count && available.Count > 0; i++)
+
+#if UNITY_EDITOR
+            if (debugAlwaysOfferNewWeapons)
+            {
+                AddForcedNewWeaponCards(picks, available);
+            }
+#endif
+
+            int remaining = count - picks.Count;
+            for (int i = 0; i < remaining && available.Count > 0; i++)
             {
                 int index = Random.Range(0, available.Count);
                 picks.Add(available[index]);
@@ -153,6 +171,33 @@ namespace NeonSurvivor
 
             return picks;
         }
+
+#if UNITY_EDITOR
+        private static void AddForcedNewWeaponCards(List<UpgradeCard> picks, List<UpgradeCard> available)
+        {
+            TryAddCard(picks, available, UpgradeEffectType.UnlockHomingMissiles);
+            TryAddCard(picks, available, UpgradeEffectType.UnlockChainLightning);
+        }
+
+        private static void TryAddCard(
+            List<UpgradeCard> picks,
+            List<UpgradeCard> available,
+            UpgradeEffectType effectType)
+        {
+            for (int i = 0; i < available.Count; i++)
+            {
+                UpgradeCard card = available[i];
+                if (card == null || card.EffectType != effectType)
+                {
+                    continue;
+                }
+
+                picks.Add(card);
+                available.RemoveAt(i);
+                return;
+            }
+        }
+#endif
 
         private void BindCardButton(Button button, UpgradeCard card)
         {

@@ -23,8 +23,10 @@ namespace NeonSurvivor
         private float _pickupRadiusBonus;
         private float _critChance;
         private float _damageReduction;
-        private bool _hasShotgun;
-        private bool _hasOrbitBlades;
+        private int _shotgunLevel;
+        private int _orbitBladesLevel;
+        private bool _hasHomingMissiles;
+        private bool _hasChainLightning;
 
         private PlayerMovement _movement;
         private PlayerHealth _health;
@@ -42,8 +44,12 @@ namespace NeonSurvivor
         public float PickupRadius => basePickupRadius + _pickupRadiusBonus;
         public float CritChance => _critChance;
         public float DamageReduction => _damageReduction;
-        public bool HasShotgun => _hasShotgun;
-        public bool HasOrbitBlades => _hasOrbitBlades;
+        public int ShotgunLevel => _shotgunLevel;
+        public int OrbitBladesLevel => _orbitBladesLevel;
+        public bool HasShotgun => _shotgunLevel > 0;
+        public bool HasOrbitBlades => _orbitBladesLevel > 0;
+        public bool HasHomingMissiles => _hasHomingMissiles;
+        public bool HasChainLightning => _hasChainLightning;
 
         private void Awake()
         {
@@ -122,12 +128,20 @@ namespace NeonSurvivor
                     _critChance = Mathf.Clamp01(_critChance + card.Value);
                     break;
                 case UpgradeEffectType.UnlockShotgun:
-                    _hasShotgun = true;
-                    PlayerWeaponManager.Instance?.UnlockShotgun();
+                    _shotgunLevel = Mathf.Min(_shotgunLevel + 1, Weapon.MaxLevel);
+                    PlayerWeaponManager.Instance?.SetShotgunLevel(_shotgunLevel);
                     break;
                 case UpgradeEffectType.UnlockOrbitBlades:
-                    _hasOrbitBlades = true;
-                    PlayerWeaponManager.Instance?.UnlockOrbitBlades();
+                    _orbitBladesLevel = Mathf.Min(_orbitBladesLevel + 1, Weapon.MaxLevel);
+                    PlayerWeaponManager.Instance?.SetOrbitBladesLevel(_orbitBladesLevel);
+                    break;
+                case UpgradeEffectType.UnlockHomingMissiles:
+                    _hasHomingMissiles = true;
+                    PlayerWeaponManager.Instance?.UnlockHomingMissiles();
+                    break;
+                case UpgradeEffectType.UnlockChainLightning:
+                    _hasChainLightning = true;
+                    PlayerWeaponManager.Instance?.UnlockChainLightning();
                     break;
                 case UpgradeEffectType.DamageReduction:
                     _damageReduction += card.Value;
