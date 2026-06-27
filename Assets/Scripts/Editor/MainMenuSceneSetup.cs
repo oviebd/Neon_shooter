@@ -1,7 +1,9 @@
 #if UNITY_EDITOR
+using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace NeonSurvivor.Editor
@@ -9,12 +11,81 @@ namespace NeonSurvivor.Editor
     public static class MainMenuSceneSetup
     {
         private const string ScenePath = "Assets/Scenes/MainMenu.unity";
+        private const string TemplateScenePath = "Assets/Scenes/SampleScene.unity";
 
         [MenuItem("Neon Survivor/Create Main Menu Scene")]
         public static void CreateMainMenuScene()
         {
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            EnsureScenesFolder();
+            EnsureSceneAssetExists();
+            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
 
+            ClearScene(scene);
+            BuildSceneContents();
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (!EditorSceneManager.SaveScene(scene))
+            {
+                Debug.LogError($"Failed to save Main Menu scene to {ScenePath}.");
+                return;
+            }
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+
+            AddSceneToBuildSettings(ScenePath, insertAtIndex: 0);
+
+            SceneAsset sceneAsset = AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath);
+            if (sceneAsset != null)
+            {
+                EditorGUIUtility.PingObject(sceneAsset);
+                Selection.activeObject = sceneAsset;
+            }
+
+            Debug.Log($"Main Menu scene ready at {ScenePath} (visible under Assets/Scenes).");
+        }
+
+        private static void EnsureSceneAssetExists()
+        {
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null)
+            {
+                return;
+            }
+
+            if (File.Exists(ScenePath))
+            {
+                // File exists on disk but Unity never imported it — remove orphans first.
+                AssetDatabase.DeleteAsset(ScenePath);
+                AssetDatabase.Refresh();
+            }
+
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(TemplateScenePath) == null)
+            {
+                Debug.LogError($"Template scene missing: {TemplateScenePath}");
+                return;
+            }
+
+            if (!AssetDatabase.CopyAsset(TemplateScenePath, ScenePath))
+            {
+                Debug.LogError($"AssetDatabase.CopyAsset failed for {ScenePath}.");
+                return;
+            }
+
+            AssetDatabase.ImportAsset(ScenePath, ImportAssetOptions.ForceUpdate);
+            AssetDatabase.Refresh();
+        }
+
+        private static void ClearScene(Scene scene)
+        {
+            GameObject[] roots = scene.GetRootGameObjects();
+            for (int i = 0; i < roots.Length; i++)
+            {
+                Object.DestroyImmediate(roots[i]);
+            }
+        }
+
+        private static void BuildSceneContents()
+        {
             var cameraObject = new GameObject("Main Camera");
             Camera camera = cameraObject.AddComponent<Camera>();
             camera.clearFlags = CameraClearFlags.SolidColor;
@@ -38,6 +109,12 @@ namespace NeonSurvivor.Editor
             canvasObject.AddComponent<GraphicRaycaster>();
             canvasObject.AddComponent<MainMenuUI>();
 
+            RectTransform canvasRect = canvasObject.GetComponent<RectTransform>();
+            if (canvasRect != null)
+            {
+                canvasRect.localScale = Vector3.one;
+            }
+
             var settingsUiObject = new GameObject("SettingsUI");
             settingsUiObject.transform.SetParent(canvasObject.transform, false);
             settingsUiObject.AddComponent<SettingsUI>();
@@ -45,12 +122,6 @@ namespace NeonSurvivor.Editor
             var eventSystemObject = new GameObject("EventSystem");
             eventSystemObject.AddComponent<UnityEngine.EventSystems.EventSystem>();
             eventSystemObject.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
-
-            EnsureScenesFolder();
-            EditorSceneManager.SaveScene(scene, ScenePath);
-            AddSceneToBuildSettings(ScenePath, insertAtIndex: 0);
-
-            Debug.Log($"Main Menu scene created at {ScenePath} and added to Build Settings at index 0.");
         }
 
         private static void EnsureScenesFolder()

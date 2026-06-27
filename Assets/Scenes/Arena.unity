@@ -514,7 +514,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: -10
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 2387646974711084208, guid: c443019bb5806407780500369fd3d4e9, type: 3}
+  m_Sprite: {fileID: -4475447917555866148, guid: f5c0319d6532d48a78797cd966aedc39, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -536,12 +536,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e1f2a3b4c5d6478901234567890abc40, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NeonSurvivor.ArenaFloorVisual
-  baseColor: {r: 0.04, g: 0.06, b: 0.12, a: 1}
-  gridColor: {r: 0.4, g: 0.95, b: 1, a: 0.18}
-  cellSize: 1
-  lineWidth: 0.035
-  circuitNodeStrength: 0.12
-  floorMaterialTemplate: {fileID: 2100000, guid: c1d2e3f4a5b6478901234567890ab01, type: 2}
+  startOnAwake: 1
 --- !u!1001 &500001
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1392,10 +1387,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ac07c4808de51470ca2b953ae8053bce, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NeonSurvivor.ThreatIndicatorUI
-  _container: {fileID: 0}
-  _canvas: {fileID: 0}
-  _camera: {fileID: 0}
-  _nextSwarmId: 0
 --- !u!1 &194661836
 GameObject:
   m_ObjectHideFlags: 0

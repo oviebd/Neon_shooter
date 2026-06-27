@@ -39,10 +39,25 @@ namespace NeonSurvivor
                 panelTransform = transform.Find("MainMenuPanel");
             }
 
+            EnsureVisualDecorations(panelTransform);
             EnsureHighScoreDisplay(panelTransform);
             EnsureSettingsButton(panelTransform);
             EnsureSettingsUi();
             RefreshHighScores();
+        }
+
+        private static void EnsureVisualDecorations(Transform panelTransform)
+        {
+            if (panelTransform == null)
+            {
+                return;
+            }
+
+            MainMenuVisuals.EnsureAmbientParticles(panelTransform);
+            MainMenuVisuals.EnsureRobotShowcase(panelTransform);
+            MainMenuVisuals.EnsureSciFiButtonStyle(panelTransform.Find("PlayButton"));
+            MainMenuVisuals.EnsureSciFiButtonStyle(panelTransform.Find("SubscribeButton"));
+            MainMenuVisuals.EnsureSciFiButtonStyle(panelTransform.Find("SettingsButton"));
         }
 
         private void EnsureSettingsUi()
@@ -81,6 +96,8 @@ namespace NeonSurvivor
             Image panelBackground = panel.AddComponent<Image>();
             panelBackground.color = new Color(0.04f, 0.06f, 0.12f, 1f);
 
+            MainMenuVisuals.EnsureAmbientParticles(panel.transform);
+            MainMenuVisuals.EnsureRobotShowcase(panel.transform);
             CreateTitle(panel.transform);
             CreateButton(panel.transform, "PlayButton", "Play", 80f, OnPlayPressed);
             CreateButton(panel.transform, "SubscribeButton", "Subscribe", -60f, OnSubscribePressed);
@@ -182,6 +199,8 @@ namespace NeonSurvivor
             labelText.fontSize = 26;
             labelText.alignment = TextAnchor.MiddleCenter;
             labelText.color = Color.white;
+
+            MainMenuVisuals.EnsureSciFiButtonStyle(buttonObject.transform);
         }
 
         private void RefreshHighScores()
@@ -263,6 +282,8 @@ namespace NeonSurvivor
             labelText.fontSize = 36;
             labelText.alignment = TextAnchor.MiddleCenter;
             labelText.color = Color.white;
+
+            MainMenuVisuals.EnsureSciFiButtonStyle(buttonObject.transform);
         }
 
         private static void OnPlayPressed()
