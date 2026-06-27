@@ -73,4 +73,60 @@ namespace NeonSurvivor
             gameObject.SetActive(false);
         }
     }
+
+    [RequireComponent(typeof(SpriteRenderer))]
+    public class EnemyProjectileVisual : MonoBehaviour
+    {
+        [SerializeField] private Color projectileColor = new Color(1f, 0.15f, 0.2f, 1f);
+        [SerializeField] private Vector2 projectileScale = new Vector2(0.18f, 0.18f);
+        [SerializeField] private Color glowColor = new Color(1f, 0.1f, 0.15f, 0.55f);
+        [SerializeField] private Vector2 glowScale = new Vector2(0.3f, 0.3f);
+        [SerializeField] private int glowSortingOrderOffset = -1;
+
+        private SpriteRenderer _coreRenderer;
+        private SpriteRenderer _glowRenderer;
+
+        private void Awake()
+        {
+            ApplyVisual();
+        }
+
+        public void ApplyVisual()
+        {
+            _coreRenderer ??= GetComponent<SpriteRenderer>();
+            EnsureGlowRenderer();
+
+            Sprite circle = ProceduralSpriteFactory.GetCircle(32);
+            _coreRenderer.sprite = circle;
+            _coreRenderer.color = projectileColor;
+            transform.localScale = new Vector3(projectileScale.x, projectileScale.y, 1f);
+
+            _glowRenderer.sprite = circle;
+            _glowRenderer.color = glowColor;
+            _glowRenderer.transform.localScale = new Vector3(
+                glowScale.x / Mathf.Max(projectileScale.x, 0.001f),
+                glowScale.y / Mathf.Max(projectileScale.y, 0.001f),
+                1f);
+            _glowRenderer.sortingOrder = _coreRenderer.sortingOrder + glowSortingOrderOffset;
+        }
+
+        private void EnsureGlowRenderer()
+        {
+            if (_glowRenderer != null)
+            {
+                return;
+            }
+
+            Transform existing = transform.Find("Glow");
+            if (existing != null)
+            {
+                _glowRenderer = existing.GetComponent<SpriteRenderer>();
+                return;
+            }
+
+            var glowObject = new GameObject("Glow");
+            glowObject.transform.SetParent(transform, false);
+            _glowRenderer = glowObject.AddComponent<SpriteRenderer>();
+        }
+    }
 }

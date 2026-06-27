@@ -30,6 +30,8 @@ namespace NeonSurvivor.Editor
         private const string SplitterConfigPath = ConfigFolder + "/SplitterEnemyConfig.asset";
         private const string SplitlingConfigPath = ConfigFolder + "/SplitlingEnemyConfig.asset";
         private const string UpgradesFolder = ConfigFolder + "/Upgrades";
+        private const string EnemyOutlineMaterialPath = "Assets/Materials/EnemyOutlineMaterial.mat";
+        private const string ArenaFloorMaterialPath = "Assets/Materials/ArenaFloorMaterial.mat";
 
         [MenuItem("Neon Survivor/Create Missing Prefabs && Configs")]
         public static void CreateMissingAssets()
@@ -478,6 +480,15 @@ namespace NeonSurvivor.Editor
             collider.radius = 0.18f;
 
             enemyObject.AddComponent<Enemy>();
+            EnemyVisualIdentity visualIdentity = enemyObject.AddComponent<EnemyVisualIdentity>();
+            Material outlineMaterial = AssetDatabase.LoadAssetAtPath<Material>(EnemyOutlineMaterialPath);
+            if (outlineMaterial != null)
+            {
+                SerializedObject serializedVisual = new SerializedObject(visualIdentity);
+                serializedVisual.FindProperty("outlineMaterialTemplate").objectReferenceValue = outlineMaterial;
+                serializedVisual.ApplyModifiedPropertiesWithoutUndo();
+            }
+
             return enemyObject;
         }
 
@@ -506,12 +517,14 @@ namespace NeonSurvivor.Editor
         private static GameObject CreateBullet(Sprite sprite)
         {
             var bulletObject = new GameObject("Bullet");
-            bulletObject.transform.localScale = new Vector3(0.15f, 0.15f, 1f);
 
             SpriteRenderer spriteRenderer = bulletObject.AddComponent<SpriteRenderer>();
             spriteRenderer.sprite = sprite;
             spriteRenderer.color = new Color(0.2f, 1f, 1f, 1f);
             spriteRenderer.sortingOrder = 5;
+
+            ProjectileShapeVisual shapeVisual = bulletObject.AddComponent<ProjectileShapeVisual>();
+            shapeVisual.Configure(ProceduralSpriteShape.Capsule, new Vector2(0.12f, 0.28f), 40);
 
             Rigidbody2D body = bulletObject.AddComponent<Rigidbody2D>();
             body.bodyType = RigidbodyType2D.Kinematic;
@@ -527,12 +540,14 @@ namespace NeonSurvivor.Editor
         private static GameObject CreateHomingMissile(Sprite sprite)
         {
             var missileObject = new GameObject("HomingMissile");
-            missileObject.transform.localScale = new Vector3(0.2f, 0.28f, 1f);
 
             SpriteRenderer spriteRenderer = missileObject.AddComponent<SpriteRenderer>();
             spriteRenderer.sprite = sprite;
             spriteRenderer.color = new Color(1f, 0.55f, 0.15f, 1f);
             spriteRenderer.sortingOrder = 5;
+
+            ProjectileShapeVisual shapeVisual = missileObject.AddComponent<ProjectileShapeVisual>();
+            shapeVisual.Configure(ProceduralSpriteShape.Diamond, new Vector2(0.2f, 0.22f), 32);
 
             Rigidbody2D body = missileObject.AddComponent<Rigidbody2D>();
             body.bodyType = RigidbodyType2D.Kinematic;
@@ -556,12 +571,14 @@ namespace NeonSurvivor.Editor
         private static GameObject CreateEnemyProjectile(Sprite sprite)
         {
             var projectileObject = new GameObject("EnemyProjectile");
-            projectileObject.transform.localScale = new Vector3(0.2f, 0.2f, 1f);
 
             SpriteRenderer spriteRenderer = projectileObject.AddComponent<SpriteRenderer>();
             spriteRenderer.sprite = sprite;
-            spriteRenderer.color = new Color(1f, 0.35f, 0.35f, 1f);
+            spriteRenderer.color = new Color(1f, 0.15f, 0.2f, 1f);
             spriteRenderer.sortingOrder = 4;
+
+            EnemyProjectileVisual projectileVisual = projectileObject.AddComponent<EnemyProjectileVisual>();
+            projectileVisual.ApplyVisual();
 
             Rigidbody2D body = projectileObject.AddComponent<Rigidbody2D>();
             body.bodyType = RigidbodyType2D.Kinematic;

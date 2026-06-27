@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 8983475522008506727}
   - component: {fileID: 4736257761251823066}
   - component: {fileID: 3579104044587546529}
+  - component: {fileID: 3579104044587546530}
   m_Layer: 0
   m_Name: HomingMissile
   m_TagString: Untagged
@@ -30,7 +31,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.2, y: 0.28, z: 1}
+  m_LocalScale: {x: 0.2, y: 0.22, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -174,3 +175,18 @@ MonoBehaviour:
   homingStrength: 6
   explosionRadius: 1.6
   enemyTag: Enemy
+--- !u!114 &3579104044587546530
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7917938198354894849}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e1f2a3b4c5d6478901234567890abc04, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NeonSurvivor.ProjectileShapeVisual
+  shape: 2
+  spriteResolution: 32
+  targetScale: {x: 0.2, y: 0.22}

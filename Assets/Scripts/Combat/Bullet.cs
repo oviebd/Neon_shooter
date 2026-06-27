@@ -121,4 +121,34 @@ namespace NeonSurvivor
             _trail.emitting = false;
         }
     }
+
+    [RequireComponent(typeof(SpriteRenderer))]
+    public class ProjectileShapeVisual : MonoBehaviour
+    {
+        [SerializeField] private ProceduralSpriteShape shape = ProceduralSpriteShape.Circle;
+        [SerializeField] private int spriteResolution = 32;
+        [SerializeField] private Vector2 targetScale = new Vector2(0.15f, 0.15f);
+
+        private SpriteRenderer _renderer;
+
+        private void Awake()
+        {
+            ApplyShape();
+        }
+
+        public void Configure(ProceduralSpriteShape newShape, Vector2 scale, int resolution = 32)
+        {
+            shape = newShape;
+            targetScale = scale;
+            spriteResolution = resolution;
+            ApplyShape();
+        }
+
+        public void ApplyShape()
+        {
+            _renderer ??= GetComponent<SpriteRenderer>();
+            _renderer.sprite = ProceduralSpriteFactory.GetShape(shape, spriteResolution);
+            transform.localScale = new Vector3(targetScale.x, targetScale.y, 1f);
+        }
+    }
 }

@@ -17,6 +17,7 @@ namespace NeonSurvivor
         [SerializeField] private Color hitFlashColor = Color.white;
         [SerializeField] private float hitFlashDuration = 0.08f;
         [SerializeField] private string playerTag = "Player";
+        [SerializeField] private EnemyVisualIdentity visualIdentity;
 
         private Rigidbody2D _body;
         private ObjectPool _pool;
@@ -89,6 +90,7 @@ namespace NeonSurvivor
 
             ApplyScale(isElite);
             SetActiveBehavior(type, player, stats, projectilePool);
+            ApplyVisualIdentity(type, isElite);
         }
 
         private void FixedUpdate()
@@ -142,6 +144,7 @@ namespace NeonSurvivor
             _canSplit = false;
             _spawnDirector = null;
             transform.localScale = Vector3.one * _baseScale;
+            visualIdentity?.ResetVisual();
             EnemyManager.Instance?.Unregister(transform);
         }
 
@@ -170,6 +173,11 @@ namespace NeonSurvivor
             if (splitterBehavior == null)
             {
                 splitterBehavior = GetComponent<SplitterBehavior>();
+            }
+
+            if (visualIdentity == null)
+            {
+                visualIdentity = GetComponent<EnemyVisualIdentity>();
             }
         }
 
@@ -331,6 +339,21 @@ namespace NeonSurvivor
             }
 
             transform.localScale = Vector3.one * scale;
+        }
+
+        private void ApplyVisualIdentity(EnemyType type, bool isElite)
+        {
+            if (visualIdentity == null)
+            {
+                visualIdentity = GetComponent<EnemyVisualIdentity>();
+            }
+
+            if (visualIdentity == null)
+            {
+                visualIdentity = gameObject.AddComponent<EnemyVisualIdentity>();
+            }
+
+            visualIdentity.Apply(type, isElite, _originalColor);
         }
 
         private static Color Brighten(Color color, float multiplier)
