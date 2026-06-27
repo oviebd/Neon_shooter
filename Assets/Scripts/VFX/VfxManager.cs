@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -40,6 +41,8 @@ namespace NeonSurvivor
             BuildPool();
         }
 
+        public event Action<VfxQualityLevel> OnQualityChanged;
+
         public VfxQualityLevel Quality => quality;
 
         public float ParticleCountMultiplier =>
@@ -47,9 +50,15 @@ namespace NeonSurvivor
 
         public void SetQuality(VfxQualityLevel newQuality)
         {
+            if (quality == newQuality)
+            {
+                return;
+            }
+
             quality = newQuality;
             PlayerPrefs.SetInt(VfxQualityKey, (int)quality);
             PlayerPrefs.Save();
+            OnQualityChanged?.Invoke(quality);
         }
 
         private void EnsureDefaultTextures()

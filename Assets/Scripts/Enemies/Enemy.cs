@@ -36,6 +36,8 @@ namespace NeonSurvivor
 
         public EnemyType Type => enemyType;
         public bool IsElite => _isElite;
+        public float CurrentDamage => _contactDamage;
+        public float CurrentMaxHP => _runtimeStats.MaxHealth;
         public Rigidbody2D Body => _body;
 
         private void Awake()

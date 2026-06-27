@@ -335,9 +335,11 @@ namespace NeonSurvivor
         private void EnsureArenaUi()
         {
             Canvas canvas = FindFirstObjectByType<Canvas>();
+            ClearLegacyThreatIndicatorUi(canvas);
             EnsureLevelUpUi(canvas);
             EnsureGameHud(canvas);
             EnsureAbilityHud(canvas);
+            EnsureMinimap(canvas);
             EnsureGameOverUi(canvas);
             EnsureScreenFlash(canvas);
         }
@@ -533,6 +535,45 @@ namespace NeonSurvivor
 
             GameHud hud = hudObject.AddComponent<GameHud>();
             hud.Bind(levelText, xpText, xpFill, hpFill, hpText, timerText, killsText);
+        }
+
+        private static void ClearLegacyThreatIndicatorUi(Canvas canvas)
+        {
+            if (canvas == null)
+            {
+                return;
+            }
+
+            Transform legacyUi = canvas.transform.Find("ThreatIndicatorUI");
+            if (legacyUi != null)
+            {
+                Destroy(legacyUi.gameObject);
+            }
+        }
+
+        private static void EnsureMinimap(Canvas canvas)
+        {
+            if (canvas == null)
+            {
+                return;
+            }
+
+            if (canvas.GetComponentInChildren<MinimapUI>(true) != null)
+            {
+                return;
+            }
+
+            MinimapGrid grid = FindFirstObjectByType<MinimapGrid>();
+            if (grid == null)
+            {
+                var gridObject = new GameObject("MinimapGrid");
+                grid = gridObject.AddComponent<MinimapGrid>();
+            }
+
+            var uiObject = new GameObject("MinimapUI");
+            uiObject.transform.SetParent(canvas.transform, false);
+            MinimapUI minimapUi = uiObject.AddComponent<MinimapUI>();
+            minimapUi.Build(canvas, grid);
         }
 
         private static void EnsureGameOverUi(Canvas canvas)

@@ -144,9 +144,38 @@ All passives stack additively across a run.
 | **Hit-stop** | 🔜 | Brief `Time.timeScale` dip (~0.05 for 2–3 frames) on crits/Elite kills for punch |
 | **Camera punch/zoom** | 🔜 | Brief FOV/ortho-size pulse on level-up + Elite kill, layered on existing screen shake |
 | Music | 💤 | No conventional music per project constraint; optional toggle-able halal/nasheed background track, off by default |
-| **Directional threat indicators** | 🔜 | Edge-of-screen pulsing arrows pointing toward off-screen Elite spawns (gold), Tank spawns (red), Swarm Event trigger points (yellow, larger pulse). Clamped inside safe-area margin (notch-aware). Fades once the actual threat enters the camera viewport. No minimap/radar — see decision rationale below. |
+| **Clustered Minimap** | 🔜 | Circular minimap, top-right corner, covers 20-unit radius around player. Enemies binned into a spatial grid (cell size ~3 units) rather than plotted 1:1 — each occupied cell renders a small fixed-max cluster of dots (1/2/3 dots for low/medium/high density) instead of one dot per enemy. Dot color = highest threat score in that cell (lethality gradient, green→yellow→orange→red), so a buried Elite still reads red even inside a crowd. Dot size/brightness also scales with density tier for redundant readability. Update throttled to ~10Hz. Full spec in Section 7a below. |
 
-**Decision: directional indicators only, no minimap/radar.** Considered and deliberately rejected a literal minimap — on a phone screen, a persistent radar UI competes with HP/XP bars, ability buttons, joystick, and damage numbers for already-scarce screen space, and rewards advance-planning awareness rather than the immediate-reaction skill expression (Dash timing, positioning, Shield use) the core loop is built around. Edge indicators solve the actual problem (sudden off-screen threats) without a permanent UI element pulling focus away from the action.
+### 7a. Minimap Detailed Spec
+
+**Coverage:** ~20 world-unit radius — roughly 2× the camera's visible range, giving 2.5–3s of lead time on the fastest enemy (Swarmling, ~4.2 units/sec) without showing irrelevant far-off clutter.
+
+**Clustering (the core efficiency + readability trick):**
+- Grid cell size: 3 world units.
+- Bin every enemy within the 20-unit radius into a cell via `floor(position / cellSize)` — cheap integer math, no per-enemy distance/threat sorting needed beyond the bin itself.
+- Each occupied cell renders a **capped** number of dots regardless of actual enemy count in that cell:
+  - 1 enemy → 1 dot
+  - 2–4 enemies → 2 dots, slightly offset
+  - 5+ enemies → 3 dots, more offset/overlapping (ceiling — never more than 3, even at 30+ enemies in one cell)
+- Dot position = average position of enemies in the cell (slightly better than cell-center, negligible extra cost).
+- This bounds minimap render cost to **grid-cell count**, not enemy count — cost stays flat even during Swarm Events (8–10+ enemies in one tight area).
+
+**Lethality color coding (dynamic, not static per-type):**
+```
+threatScore = enemy.currentDamage × enemy.currentMaxHP   // post-scaling, so it shifts as a run progresses
+normalized = clamp(threatScore / referenceMax, 0, 1)
+color = gradient(normalized)   // green → yellow → orange → red
+```
+- Cluster color = **highest** threatScore among enemies in that cell, not an average — an Elite buried in a Swarmling cluster must still read red, not get diluted to yellow-green.
+- Elite dots additionally get a pulsing glow ring (reuse the pulse pattern from kill VFX) so "most lethal" reads even before the player parses color.
+
+**Visual:** ~130px circular panel, top-right corner (top-left = title/level/timer, bottom = joystick + ability buttons, so top-right is the only open HUD corner). Semi-transparent dark background, thin cyan border to match the neon aesthetic. Player = fixed white/cyan dot, dead-center, no rotation (no manual aim to track).
+
+**Performance:**
+- Update throttled to ~10Hz (every 0.1s), not per-frame — imperceptible to players, meaningfully cheaper.
+- Pool the dot UI elements (same pooling pattern as bullets/enemies/orbs elsewhere in the project).
+- Tie cluster dot cap and update interval to the existing VFX Quality (Low/High) toggle — Low drops the per-cluster cap to 2 max and update interval to 0.15s for lower-end Android devices.
+- Cost is bounded by (coverage area ÷ cell size²) grid cells, not by live enemy count — stays flat even if max concurrent enemies is raised later.
 
 ### Art Assets
 - Kenney Top-Down Shooter pack (sprites), Kenney Particle Pack (`spark_02`, `star_03`), Kenney UI Pack.
