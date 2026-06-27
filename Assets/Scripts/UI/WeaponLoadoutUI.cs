@@ -1,5 +1,5 @@
-using System.Collections;
 using System.Collections.Generic;
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -150,7 +150,7 @@ namespace NeonSurvivor
                     _slots[weapon] = slot;
                     if (animateChanges)
                     {
-                        StartCoroutine(PlayPopIn(slot.Root));
+                        PlayPopIn(slot.Root);
                     }
                 }
                 else
@@ -159,7 +159,7 @@ namespace NeonSurvivor
                     slot.SetLevel(weapon.Level);
                     if (animateChanges && weapon.Level > previousLevel)
                     {
-                        StartCoroutine(PlayPopIn(slot.Root));
+                        PlayPopIn(slot.Root);
                     }
                 }
             }
@@ -226,26 +226,19 @@ namespace NeonSurvivor
             return slot;
         }
 
-        private static IEnumerator PlayPopIn(RectTransform target)
+        private static void PlayPopIn(RectTransform target)
         {
             if (target == null)
             {
-                yield break;
+                return;
             }
 
-            float elapsed = 0f;
+            target.DOKill();
             target.localScale = Vector3.zero;
-
-            while (elapsed < PopDuration)
-            {
-                float t = elapsed / PopDuration;
-                float scale = Mathf.Lerp(0.2f, 1f, t);
-                target.localScale = Vector3.one * scale;
-                elapsed += Time.unscaledDeltaTime;
-                yield return null;
-            }
-
-            target.localScale = Vector3.one;
+            target
+                .DOScale(1f, PopDuration)
+                .SetEase(Ease.OutBack)
+                .SetUpdate(true);
         }
 
         private static Sprite GetIconSprite()

@@ -6,6 +6,9 @@ namespace NeonSurvivor
 {
     public class MainMenuUI : MonoBehaviour
     {
+        private const float ButtonPressedScale = 0.95f;
+        private const float ButtonPressDuration = 0.08f;
+
         private Text _bestTimeText;
         private Text _bestKillsText;
 
@@ -58,6 +61,29 @@ namespace NeonSurvivor
             MainMenuVisuals.EnsureSciFiButtonStyle(panelTransform.Find("PlayButton"));
             MainMenuVisuals.EnsureSciFiButtonStyle(panelTransform.Find("SubscribeButton"));
             MainMenuVisuals.EnsureSciFiButtonStyle(panelTransform.Find("SettingsButton"));
+            WireMenuButtonPressTweens(panelTransform);
+        }
+
+        private static void WireMenuButtonPressTweens(Transform panelTransform)
+        {
+            if (panelTransform == null)
+            {
+                return;
+            }
+
+            WireButtonPressTween(panelTransform.Find("PlayButton"));
+            WireButtonPressTween(panelTransform.Find("SubscribeButton"));
+            WireButtonPressTween(panelTransform.Find("SettingsButton"));
+        }
+
+        private static void WireButtonPressTween(Transform buttonTransform)
+        {
+            if (buttonTransform == null)
+            {
+                return;
+            }
+
+            UiButtonPressTween.Ensure(buttonTransform.gameObject, ButtonPressedScale, ButtonPressDuration);
         }
 
         private void EnsureSettingsUi()
@@ -201,6 +227,7 @@ namespace NeonSurvivor
             labelText.color = Color.white;
 
             MainMenuVisuals.EnsureSciFiButtonStyle(buttonObject.transform);
+            WireButtonPressTween(buttonObject.transform);
         }
 
         private void RefreshHighScores()
@@ -284,6 +311,7 @@ namespace NeonSurvivor
             labelText.color = Color.white;
 
             MainMenuVisuals.EnsureSciFiButtonStyle(buttonObject.transform);
+            WireButtonPressTween(buttonObject.transform);
         }
 
         private static void OnPlayPressed()

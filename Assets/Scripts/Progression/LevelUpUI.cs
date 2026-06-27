@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -7,6 +8,13 @@ namespace NeonSurvivor
 {
     public class LevelUpUI : MonoBehaviour
     {
+        private const float PanelOpenDuration = 0.2f;
+        private const float PanelOpenStartScale = 0.9f;
+        private const float CardOpenDuration = 0.2f;
+        private const float CardStaggerDelay = 0.05f;
+        private const float ButtonPressedScale = 0.95f;
+        private const float ButtonPressDuration = 0.08f;
+
         [SerializeField] private UpgradeCard[] upgradePool;
         [SerializeField] private Canvas targetCanvas;
         [SerializeField] private int choicesPerLevel = 3;
@@ -21,6 +29,8 @@ namespace NeonSurvivor
         private readonly List<Button> _cardButtons = new();
         private int _pendingLevelUps;
         private bool _isOpen;
+        private CanvasGroup _panelCanvasGroup;
+        private Sequence _openSequence;
 
         private void Awake()
         {
@@ -99,10 +109,13 @@ namespace NeonSurvivor
             _panelRoot.SetActive(true);
             _panelRoot.transform.SetAsLastSibling();
             PopulateChoices();
+            PlayPanelOpenAnimation(includePanelReveal: true);
         }
 
         private void HidePanel()
         {
+            KillOpenTweens();
+
             if (_panelRoot != null)
             {
                 _panelRoot.SetActive(false);
@@ -235,6 +248,7 @@ namespace NeonSurvivor
             if (_pendingLevelUps > 0)
             {
                 PopulateChoices();
+                PlayPanelOpenAnimation(includePanelReveal: false);
                 return;
             }
 
@@ -370,8 +384,116 @@ namespace NeonSurvivor
                 if (button != null)
                 {
                     _cardButtons.Add(button);
+                    WireCardButtonPressTween(button.gameObject);
                 }
             }
+        }
+
+        private void PlayPanelOpenAnimation(bool includePanelReveal)
+        {
+            KillOpenTweens();
+            EnsurePanelCanvasGroup();
+
+            if (includePanelReveal)
+            {
+                Transform panelTransform = _panelRoot.transform;
+                panelTransform.localScale = Vector3.one * PanelOpenStartScale;
+                _panelCanvasGroup.alpha = 0f;
+
+                _openSequence = DOTween.Sequence().SetUpdate(true);
+                _openSequence.Append(panelTransform.DOScale(1f, PanelOpenDuration).SetEase(Ease.OutQuad));
+                _openSequence.Join(_panelCanvasGroup.DOFade(1f, PanelOpenDuration));
+            }
+
+            AppendCardStaggerAnimation(includePanelReveal ? PanelOpenDuration * 0.35f : 0f);
+        }
+
+        private void AppendCardStaggerAnimation(float initialDelay)
+        {
+            int visibleIndex = 0;
+
+            for (int i = 0; i < _cardButtons.Count; i++)
+            {
+                Button cardButton = _cardButtons[i];
+                if (cardButton == null || !cardButton.gameObject.activeSelf)
+                {
+                    continue;
+                }
+
+                Transform cardTransform = cardButton.transform;
+                CanvasGroup cardGroup = EnsureCanvasGroup(cardTransform.gameObject);
+                cardTransform.localScale = Vector3.one * 0.85f;
+                cardGroup.alpha = 0f;
+
+                float delay = initialDelay + visibleIndex * CardStaggerDelay;
+                visibleIndex++;
+
+                if (_openSequence == null)
+                {
+                    _openSequence = DOTween.Sequence().SetUpdate(true);
+                }
+
+                _openSequence.Insert(
+                    delay,
+                    cardTransform.DOScale(1f, CardOpenDuration).SetEase(Ease.OutBack));
+                _openSequence.Insert(delay, cardGroup.DOFade(1f, CardOpenDuration));
+            }
+        }
+
+        private void KillOpenTweens()
+        {
+            _openSequence?.Kill();
+            _openSequence = null;
+
+            if (_panelRoot == null)
+            {
+                return;
+            }
+
+            _panelRoot.transform.DOKill();
+            EnsurePanelCanvasGroup();
+            _panelCanvasGroup.DOKill();
+
+            foreach (Button cardButton in _cardButtons)
+            {
+                if (cardButton == null)
+                {
+                    continue;
+                }
+
+                cardButton.transform.DOKill();
+                CanvasGroup cardGroup = cardButton.GetComponent<CanvasGroup>();
+                if (cardGroup != null)
+                {
+                    cardGroup.DOKill();
+                }
+            }
+        }
+
+        private void EnsurePanelCanvasGroup()
+        {
+            if (_panelRoot == null)
+            {
+                return;
+            }
+
+            _panelCanvasGroup = EnsureCanvasGroup(_panelRoot);
+        }
+
+        private static CanvasGroup EnsureCanvasGroup(GameObject target)
+        {
+            CanvasGroup group = target.GetComponent<CanvasGroup>();
+            if (group == null)
+            {
+                group = target.AddComponent<CanvasGroup>();
+            }
+
+            return group;
+        }
+
+        private static void WireCardButtonPressTween(GameObject cardObject)
+        {
+            UiButtonPressTween.Ensure(cardObject, ButtonPressedScale, ButtonPressDuration);
         }
 
         private Button CreateCardButton(Transform parent, int index)
@@ -437,6 +559,8 @@ namespace NeonSurvivor
             descriptionText.color = new Color(0.82f, 0.88f, 1f, 1f);
             descriptionText.horizontalOverflow = HorizontalWrapMode.Wrap;
             descriptionText.verticalOverflow = VerticalWrapMode.Overflow;
+
+            WireCardButtonPressTween(cardObject);
 
             return button;
         }

@@ -1,3 +1,4 @@
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -5,6 +6,14 @@ namespace NeonSurvivor
 {
     public class GameOverUI : MonoBehaviour
     {
+        private const float PanelOpenDuration = 0.25f;
+        private const float PanelOpenStartScale = 0.9f;
+        private const float StatCountDuration = 0.65f;
+        private const float NewBestPulseScale = 1.12f;
+        private const float NewBestPulseDuration = 0.28f;
+        private const float ButtonPressedScale = 0.95f;
+        private const float ButtonPressDuration = 0.08f;
+
         public static GameOverUI Instance { get; private set; }
 
         private GameObject _panelRoot;
@@ -14,6 +23,10 @@ namespace NeonSurvivor
         private Text _bestKillsText;
         private Button _retryButton;
         private Button _reviveButton;
+        private CanvasGroup _panelCanvasGroup;
+        private Sequence _showSequence;
+        private Tween _timeCountTween;
+        private Tween _killsCountTween;
 
         private void Awake()
         {
@@ -30,6 +43,8 @@ namespace NeonSurvivor
 
         private void OnDestroy()
         {
+            KillShowTweens();
+
             if (Instance == this)
             {
                 Instance = null;
@@ -39,13 +54,16 @@ namespace NeonSurvivor
         public void Show()
         {
             EnsureUiBuilt();
-            RefreshStats();
+            RunStats runStats = GatherRunStats();
             _panelRoot.SetActive(true);
             _panelRoot.transform.SetAsLastSibling();
+            PlayShowAnimation(runStats);
         }
 
         public void Hide()
         {
+            KillShowTweens();
+
             if (_panelRoot != null)
             {
                 _panelRoot.SetActive(false);
@@ -55,12 +73,41 @@ namespace NeonSurvivor
         private static readonly Color StatColor = new Color(0.85f, 0.92f, 1f, 1f);
         private static readonly Color NewBestColor = new Color(1f, 0.85f, 0.25f, 1f);
 
-        private void RefreshStats()
+        private readonly struct RunStats
+        {
+            public RunStats(
+                float survivalTime,
+                int killCount,
+                bool newBestTime,
+                bool newBestKills,
+                float bestTime,
+                int bestKills,
+                bool canRevive)
+            {
+                SurvivalTime = survivalTime;
+                KillCount = killCount;
+                NewBestTime = newBestTime;
+                NewBestKills = newBestKills;
+                BestTime = bestTime;
+                BestKills = bestKills;
+                CanRevive = canRevive;
+            }
+
+            public float SurvivalTime { get; }
+            public int KillCount { get; }
+            public bool NewBestTime { get; }
+            public bool NewBestKills { get; }
+            public float BestTime { get; }
+            public int BestKills { get; }
+            public bool CanRevive { get; }
+        }
+
+        private RunStats GatherRunStats()
         {
             GameManager manager = GameManager.Instance;
             if (manager == null)
             {
-                return;
+                return default;
             }
 
             float survivalTime = manager.GetSurvivalTime();
@@ -69,46 +116,183 @@ namespace NeonSurvivor
                 ? HighScoreManager.Instance.RecordRun(survivalTime, killCount)
                 : default;
 
+            return new RunStats(
+                survivalTime,
+                killCount,
+                recordResult.NewBestTime,
+                recordResult.NewBestKills,
+                HighScoreManager.GetBestSurvivalTime(),
+                HighScoreManager.GetBestKillCount(),
+                !manager.HasRevivedThisRun);
+        }
+
+        private void PlayShowAnimation(RunStats stats)
+        {
+            KillShowTweens();
+            EnsurePanelCanvasGroup();
+
+            Transform panelTransform = _panelRoot.transform;
+            panelTransform.localScale = Vector3.one * PanelOpenStartScale;
+            _panelCanvasGroup.alpha = 0f;
+
             if (_timeText != null)
             {
-                _timeText.text = FormatRunStat(
-                    "Survived",
-                    GameManager.FormatTime(survivalTime),
-                    recordResult.NewBestTime);
-                _timeText.color = recordResult.NewBestTime ? NewBestColor : StatColor;
+                _timeText.text = FormatRunStat("Survived", GameManager.FormatTime(0f), stats.NewBestTime);
+                _timeText.color = stats.NewBestTime ? NewBestColor : StatColor;
             }
 
             if (_killsText != null)
             {
-                _killsText.text = FormatRunStat(
-                    "Kills",
-                    killCount.ToString(),
-                    recordResult.NewBestKills);
-                _killsText.color = recordResult.NewBestKills ? NewBestColor : StatColor;
+                _killsText.text = FormatRunStat("Kills", "0", stats.NewBestKills);
+                _killsText.color = stats.NewBestKills ? NewBestColor : StatColor;
             }
-
-            float bestTime = HighScoreManager.GetBestSurvivalTime();
-            int bestKills = HighScoreManager.GetBestKillCount();
 
             if (_bestTimeText != null)
             {
-                _bestTimeText.text = bestTime > 0f
-                    ? $"Best Time: {GameManager.FormatTime(bestTime)}"
+                _bestTimeText.text = stats.BestTime > 0f
+                    ? $"Best Time: {GameManager.FormatTime(stats.BestTime)}"
                     : "Best Time: --:--";
                 _bestTimeText.color = StatColor;
             }
 
             if (_bestKillsText != null)
             {
-                _bestKillsText.text = bestKills > 0
-                    ? $"Best Kills: {bestKills}"
+                _bestKillsText.text = stats.BestKills > 0
+                    ? $"Best Kills: {stats.BestKills}"
                     : "Best Kills: 0";
                 _bestKillsText.color = StatColor;
             }
 
             if (_reviveButton != null)
             {
-                _reviveButton.interactable = !manager.HasRevivedThisRun;
+                _reviveButton.interactable = stats.CanRevive;
+            }
+
+            _showSequence = DOTween.Sequence().SetUpdate(true);
+            _showSequence.Append(panelTransform.DOScale(1f, PanelOpenDuration).SetEase(Ease.OutQuad));
+            _showSequence.Join(_panelCanvasGroup.DOFade(1f, PanelOpenDuration));
+            _showSequence.AppendCallback(() => AnimateRunStats(stats));
+        }
+
+        private void AnimateRunStats(RunStats stats)
+        {
+            if (_timeText != null)
+            {
+                float timeValue = 0f;
+                _timeCountTween = DOTween.To(
+                        () => timeValue,
+                        value =>
+                        {
+                            timeValue = value;
+                            _timeText.text = FormatRunStat(
+                                "Survived",
+                                GameManager.FormatTime(value),
+                                stats.NewBestTime);
+                        },
+                        stats.SurvivalTime,
+                        StatCountDuration)
+                    .SetEase(Ease.OutQuad)
+                    .SetUpdate(true);
+
+                if (stats.NewBestTime)
+                {
+                    _timeCountTween.OnComplete(() => PulseNewBestLabel(_timeText));
+                }
+            }
+
+            if (_killsText != null)
+            {
+                float killValue = 0f;
+                _killsCountTween = DOTween.To(
+                        () => killValue,
+                        value =>
+                        {
+                            killValue = value;
+                            _killsText.text = FormatRunStat(
+                                "Kills",
+                                Mathf.RoundToInt(value).ToString(),
+                                stats.NewBestKills);
+                        },
+                        stats.KillCount,
+                        StatCountDuration)
+                    .SetEase(Ease.OutQuad)
+                    .SetUpdate(true);
+
+                if (stats.NewBestKills)
+                {
+                    _killsCountTween.OnComplete(() => PulseNewBestLabel(_killsText));
+                }
+            }
+        }
+
+        private void PulseNewBestLabel(Text statText)
+        {
+            if (statText == null)
+            {
+                return;
+            }
+
+            Transform labelTransform = statText.transform;
+            labelTransform.DOKill();
+            labelTransform.localScale = Vector3.one;
+            labelTransform
+                .DOScale(NewBestPulseScale, NewBestPulseDuration * 0.45f)
+                .SetEase(Ease.OutQuad)
+                .SetUpdate(true)
+                .OnComplete(() =>
+                {
+                    labelTransform
+                        .DOScale(1f, NewBestPulseDuration * 0.55f)
+                        .SetEase(Ease.InOutQuad)
+                        .SetUpdate(true);
+                });
+        }
+
+        private void KillShowTweens()
+        {
+            _showSequence?.Kill();
+            _showSequence = null;
+            _timeCountTween?.Kill();
+            _timeCountTween = null;
+            _killsCountTween?.Kill();
+            _killsCountTween = null;
+
+            if (_panelRoot != null)
+            {
+                _panelRoot.transform.DOKill();
+            }
+
+            if (_panelCanvasGroup != null)
+            {
+                _panelCanvasGroup.DOKill();
+            }
+
+            ResetStatLabelScale(_timeText);
+            ResetStatLabelScale(_killsText);
+        }
+
+        private static void ResetStatLabelScale(Text statText)
+        {
+            if (statText == null)
+            {
+                return;
+            }
+
+            statText.transform.DOKill();
+            statText.transform.localScale = Vector3.one;
+        }
+
+        private void EnsurePanelCanvasGroup()
+        {
+            if (_panelRoot == null)
+            {
+                return;
+            }
+
+            _panelCanvasGroup = _panelRoot.GetComponent<CanvasGroup>();
+            if (_panelCanvasGroup == null)
+            {
+                _panelCanvasGroup = _panelRoot.AddComponent<CanvasGroup>();
             }
         }
 
@@ -210,12 +394,14 @@ namespace NeonSurvivor
             {
                 _retryButton.onClick.RemoveAllListeners();
                 _retryButton.onClick.AddListener(OnRetryPressed);
+                UiButtonPressTween.Ensure(_retryButton.gameObject, ButtonPressedScale, ButtonPressDuration);
             }
 
             if (_reviveButton != null)
             {
                 _reviveButton.onClick.RemoveAllListeners();
                 _reviveButton.onClick.AddListener(OnRevivePressed);
+                UiButtonPressTween.Ensure(_reviveButton.gameObject, ButtonPressedScale, ButtonPressDuration);
             }
         }
 
@@ -293,6 +479,8 @@ namespace NeonSurvivor
             labelText.fontSize = 32;
             labelText.alignment = TextAnchor.MiddleCenter;
             labelText.color = Color.white;
+
+            UiButtonPressTween.Ensure(buttonObject, ButtonPressedScale, ButtonPressDuration);
 
             return button;
         }

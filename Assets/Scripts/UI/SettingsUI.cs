@@ -5,6 +5,9 @@ namespace NeonSurvivor
 {
     public class SettingsUI : MonoBehaviour
     {
+        private const float ButtonPressedScale = 0.95f;
+        private const float ButtonPressDuration = 0.08f;
+
         public static SettingsUI Instance { get; private set; }
 
         private GameObject _panelRoot;
@@ -147,6 +150,12 @@ namespace NeonSurvivor
             {
                 _vfxQualityToggle.onValueChanged.RemoveListener(HandleVfxQualityChanged);
                 _vfxQualityToggle.onValueChanged.AddListener(HandleVfxQualityChanged);
+            }
+
+            Transform closeButton = _panelRoot != null ? _panelRoot.transform.Find("CloseButton") : null;
+            if (closeButton != null)
+            {
+                UiButtonPressTween.Ensure(closeButton.gameObject, ButtonPressedScale, ButtonPressDuration);
             }
         }
 
@@ -359,6 +368,8 @@ namespace NeonSurvivor
             labelText.fontSize = 32;
             labelText.alignment = TextAnchor.MiddleCenter;
             labelText.color = Color.white;
+
+            UiButtonPressTween.Ensure(buttonObject, ButtonPressedScale, ButtonPressDuration);
         }
 
         private void HandleSfxVolumeChanged(float value)

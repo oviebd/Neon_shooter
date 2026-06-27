@@ -1,3 +1,4 @@
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -5,6 +6,8 @@ namespace NeonSurvivor
 {
     public class GameHud : MonoBehaviour
     {
+        private const float BarFillDuration = 0.15f;
+
         [SerializeField] private Text levelText;
         [SerializeField] private Text xpText;
         [SerializeField] private Image xpFill;
@@ -14,6 +17,10 @@ namespace NeonSurvivor
         [SerializeField] private Text killsText;
 
         private PlayerHealth _playerHealth;
+        private float _lastXpFillTarget = -1f;
+        private float _lastHpFillTarget = -1f;
+        private Tween _xpFillTween;
+        private Tween _hpFillTween;
 
         private void OnEnable()
         {
@@ -30,6 +37,7 @@ namespace NeonSurvivor
 
         private void OnDisable()
         {
+            KillBarTweens();
             Unsubscribe();
         }
 
@@ -131,10 +139,7 @@ namespace NeonSurvivor
                 xpText.text = $"XP {PlayerStats.Instance.CurrentXp}/{xpNeeded}";
             }
 
-            if (xpFill != null)
-            {
-                xpFill.fillAmount = fill;
-            }
+            AnimateBarFill(xpFill, fill, ref _lastXpFillTarget, ref _xpFillTween);
         }
 
         private void RefreshHealth()
@@ -147,15 +152,50 @@ namespace NeonSurvivor
             float maxHealth = Mathf.Max(1f, _playerHealth.MaxHealth);
             float fill = _playerHealth.CurrentHealth / maxHealth;
 
-            if (healthFill != null)
-            {
-                healthFill.fillAmount = fill;
-            }
+            AnimateBarFill(healthFill, fill, ref _lastHpFillTarget, ref _hpFillTween);
 
             if (healthText != null)
             {
                 healthText.text = $"{Mathf.CeilToInt(_playerHealth.CurrentHealth)}/{Mathf.CeilToInt(maxHealth)}";
             }
+        }
+
+        private static void AnimateBarFill(Image bar, float targetFill, ref float lastTarget, ref Tween tween)
+        {
+            if (bar == null)
+            {
+                return;
+            }
+
+            targetFill = Mathf.Clamp01(targetFill);
+
+            if (lastTarget < 0f)
+            {
+                bar.fillAmount = targetFill;
+                lastTarget = targetFill;
+                return;
+            }
+
+            if (Mathf.Approximately(lastTarget, targetFill))
+            {
+                return;
+            }
+
+            lastTarget = targetFill;
+            tween?.Kill();
+            tween = bar
+                .DOFillAmount(targetFill, BarFillDuration)
+                .SetEase(Ease.OutQuad);
+        }
+
+        private void KillBarTweens()
+        {
+            _xpFillTween?.Kill();
+            _xpFillTween = null;
+            _hpFillTween?.Kill();
+            _hpFillTween = null;
+            _lastXpFillTarget = -1f;
+            _lastHpFillTarget = -1f;
         }
 
         private void RefreshTimer()
