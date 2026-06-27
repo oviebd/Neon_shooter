@@ -103,7 +103,7 @@ namespace NeonSurvivor.Editor
             levelRect.offsetMin = new Vector2(16f, 8f);
             levelRect.offsetMax = new Vector2(-8f, -8f);
             Text levelText = levelObject.AddComponent<Text>();
-            levelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            levelText.font = ThemeConfig.Instance != null ? ThemeConfig.Instance.BodyFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             levelText.fontSize = 28;
             levelText.alignment = TextAnchor.MiddleLeft;
             levelText.color = Color.white;
@@ -117,7 +117,7 @@ namespace NeonSurvivor.Editor
             xpRect.offsetMin = new Vector2(8f, 8f);
             xpRect.offsetMax = new Vector2(-16f, -8f);
             Text xpText = xpObject.AddComponent<Text>();
-            xpText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            xpText.font = ThemeConfig.Instance != null ? ThemeConfig.Instance.BodyFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             xpText.fontSize = 24;
             xpText.alignment = TextAnchor.MiddleRight;
             xpText.color = new Color(0.75f, 0.9f, 1f, 1f);

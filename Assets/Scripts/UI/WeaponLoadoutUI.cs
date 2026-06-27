@@ -16,6 +16,8 @@ namespace NeonSurvivor
 
         private static Sprite _iconSprite;
 
+        private static ThemeConfig Theme => ThemeConfig.Instance;
+
         private readonly List<Weapon> _equippedWeapons = new();
         private readonly Dictionary<Weapon, LoadoutSlot> _slots = new();
 
@@ -185,7 +187,7 @@ namespace NeonSurvivor
             iconImage.sprite = GetIconSprite();
             iconImage.type = Image.Type.Simple;
             iconImage.preserveAspect = true;
-            iconImage.color = weapon.LoadoutIconColor;
+            iconImage.color = GetLoadoutColor(weapon);
             iconImage.raycastTarget = false;
 
             var pipRowObject = new GameObject("LevelPips");
@@ -221,9 +223,16 @@ namespace NeonSurvivor
                 pips[i] = pipImage;
             }
 
-            var slot = new LoadoutSlot(slotRect, pips, weapon.LoadoutIconColor);
+            var slot = new LoadoutSlot(slotRect, pips, GetLoadoutColor(weapon));
             slot.SetLevel(weapon.Level);
             return slot;
+        }
+
+        private static Color GetLoadoutColor(Weapon weapon)
+        {
+            return Theme != null
+                ? Theme.GetWeaponLoadoutColor(weapon)
+                : weapon.LoadoutIconColor;
         }
 
         private static void PlayPopIn(RectTransform target)

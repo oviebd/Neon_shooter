@@ -9,6 +9,8 @@ namespace NeonSurvivor
         private const float ButtonPressedScale = 0.95f;
         private const float ButtonPressDuration = 0.08f;
 
+        private static ThemeConfig Theme => ThemeConfig.Instance;
+
         private Text _bestTimeText;
         private Text _bestKillsText;
 
@@ -120,7 +122,7 @@ namespace NeonSurvivor
             panelRect.offsetMax = Vector2.zero;
 
             Image panelBackground = panel.AddComponent<Image>();
-            panelBackground.color = new Color(0.04f, 0.06f, 0.12f, 1f);
+            panelBackground.color = Theme.BgDeepNavy;
 
             MainMenuVisuals.EnsureAmbientParticles(panel.transform);
             MainMenuVisuals.EnsureRobotShowcase(panel.transform);
@@ -137,11 +139,11 @@ namespace NeonSurvivor
             subtitleRect.anchoredPosition = new Vector2(0f, 280f);
             subtitleRect.sizeDelta = new Vector2(900f, 60f);
             Text subtitleText = subtitleObject.AddComponent<Text>();
-            subtitleText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            subtitleText.font = Theme.BodyFont;
             subtitleText.text = "Survive. Level up. Repeat.";
             subtitleText.fontSize = 28;
             subtitleText.alignment = TextAnchor.MiddleCenter;
-            subtitleText.color = new Color(0.65f, 0.75f, 0.9f, 1f);
+            subtitleText.color = Theme.TextMuted;
         }
 
         private void EnsureHighScoreDisplay(Transform panelTransform)
@@ -178,10 +180,10 @@ namespace NeonSurvivor
             statRect.sizeDelta = new Vector2(800f, 48f);
 
             Text statText = statObject.AddComponent<Text>();
-            statText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            statText.font = Theme.BodyFont;
             statText.fontSize = 30;
             statText.alignment = TextAnchor.MiddleCenter;
-            statText.color = new Color(0.8f, 0.88f, 1f, 1f);
+            statText.color = Theme.TextSecondary;
             return statText;
         }
 
@@ -202,13 +204,10 @@ namespace NeonSurvivor
             buttonRect.sizeDelta = new Vector2(160f, 72f);
 
             Image buttonImage = buttonObject.AddComponent<Image>();
-            buttonImage.color = new Color(0.12f, 0.18f, 0.32f, 0.98f);
+            buttonImage.color = Theme.ButtonNormal;
 
             Button button = buttonObject.AddComponent<Button>();
-            ColorBlock colors = button.colors;
-            colors.highlightedColor = new Color(0.2f, 0.28f, 0.45f, 1f);
-            colors.pressedColor = new Color(0.28f, 0.38f, 0.58f, 1f);
-            button.colors = colors;
+            button.colors = Theme.CreateButtonColors();
             button.onClick.AddListener(OnSettingsPressed);
 
             var labelObject = new GameObject("Label");
@@ -220,11 +219,11 @@ namespace NeonSurvivor
             labelRect.offsetMax = Vector2.zero;
 
             Text labelText = labelObject.AddComponent<Text>();
-            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            labelText.font = Theme.BodyFont;
             labelText.text = "Settings";
             labelText.fontSize = 26;
             labelText.alignment = TextAnchor.MiddleCenter;
-            labelText.color = Color.white;
+            labelText.color = Theme.TextPrimary;
 
             MainMenuVisuals.EnsureSciFiButtonStyle(buttonObject.transform);
             WireButtonPressTween(buttonObject.transform);
@@ -262,11 +261,11 @@ namespace NeonSurvivor
             titleRect.sizeDelta = new Vector2(900f, 120f);
 
             Text titleText = titleObject.AddComponent<Text>();
-            titleText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            titleText.font = Theme.HeaderFont;
             titleText.text = "Neon Survivor";
             titleText.fontSize = 72;
             titleText.alignment = TextAnchor.MiddleCenter;
-            titleText.color = new Color(0.4f, 0.95f, 1f, 1f);
+            titleText.color = Theme.NeonCyan;
         }
 
         private static void CreateButton(
@@ -286,13 +285,10 @@ namespace NeonSurvivor
             buttonRect.sizeDelta = new Vector2(560f, 96f);
 
             Image buttonImage = buttonObject.AddComponent<Image>();
-            buttonImage.color = new Color(0.12f, 0.18f, 0.32f, 0.98f);
+            buttonImage.color = Theme.ButtonNormal;
 
             Button button = buttonObject.AddComponent<Button>();
-            ColorBlock colors = button.colors;
-            colors.highlightedColor = new Color(0.2f, 0.28f, 0.45f, 1f);
-            colors.pressedColor = new Color(0.28f, 0.38f, 0.58f, 1f);
-            button.colors = colors;
+            button.colors = Theme.CreateButtonColors();
             button.onClick.AddListener(onClick);
 
             var labelObject = new GameObject("Label");
@@ -304,11 +300,11 @@ namespace NeonSurvivor
             labelRect.offsetMax = Vector2.zero;
 
             Text labelText = labelObject.AddComponent<Text>();
-            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            labelText.font = Theme.BodyFont;
             labelText.text = label;
             labelText.fontSize = 36;
             labelText.alignment = TextAnchor.MiddleCenter;
-            labelText.color = Color.white;
+            labelText.color = Theme.TextPrimary;
 
             MainMenuVisuals.EnsureSciFiButtonStyle(buttonObject.transform);
             WireButtonPressTween(buttonObject.transform);

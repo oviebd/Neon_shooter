@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NeonSurvivor.UpgradeCard
   displayName: Magnet Field
   description: XP pickup radius +0.75
-  icon: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
+  icon: {fileID: 21300000, guid: 8b7b5e0c142d40d5a31f65cafd0ad18f, type: 3}
   effectType: 4
   value: 0.75

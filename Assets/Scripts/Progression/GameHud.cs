@@ -16,6 +16,8 @@ namespace NeonSurvivor
         [SerializeField] private Text timerText;
         [SerializeField] private Text killsText;
 
+        private static ThemeConfig Theme => ThemeConfig.Instance;
+
         private PlayerHealth _playerHealth;
         private float _lastXpFillTarget = -1f;
         private float _lastHpFillTarget = -1f;
@@ -24,12 +26,14 @@ namespace NeonSurvivor
 
         private void OnEnable()
         {
+            ApplyTheme();
             Subscribe();
             Refresh();
         }
 
         private void Start()
         {
+            ApplyTheme();
             CachePlayerHealth();
             Subscribe();
             Refresh();
@@ -62,7 +66,49 @@ namespace NeonSurvivor
             healthText = hpLabel;
             timerText = timer;
             killsText = kills;
+            ApplyTheme();
             Refresh();
+        }
+
+        private void ApplyTheme()
+        {
+            if (Theme == null)
+            {
+                return;
+            }
+
+            if (healthFill != null)
+            {
+                healthFill.color = Theme.HpRed;
+            }
+
+            if (xpFill != null)
+            {
+                xpFill.color = Theme.XpGreen;
+            }
+
+            ApplyHudTextTheme(levelText, 28);
+            ApplyHudTextTheme(timerText, 30);
+            ApplyHudTextTheme(killsText, 28);
+            ApplyHudTextTheme(healthText, 22);
+
+            if (xpText != null)
+            {
+                xpText.font = Theme.BodyFont;
+                xpText.color = Theme.TextSecondary;
+            }
+        }
+
+        private static void ApplyHudTextTheme(Text text, int fontSize)
+        {
+            if (text == null || Theme == null)
+            {
+                return;
+            }
+
+            text.font = Theme.BodyFont;
+            text.fontSize = fontSize;
+            text.color = Theme.TextPrimary;
         }
 
         private void CachePlayerHealth()

@@ -11,6 +11,9 @@ namespace NeonSurvivor
         private static readonly Color NormalColor = Color.white;
         private static readonly Color CritColor = new Color(1f, 0.92f, 0.2f, 1f);
 
+        private static Font DamageFont =>
+            Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+
         private TextMesh _textMesh;
         private MeshRenderer _meshRenderer;
         private Coroutine _animateRoutine;
@@ -18,6 +21,7 @@ namespace NeonSurvivor
         public void Play(float damage, bool isCrit, System.Action<DamageNumber> onComplete)
         {
             EnsureTextMesh();
+            _textMesh.font = DamageFont;
             _textMesh.text = Mathf.RoundToInt(damage).ToString();
             _textMesh.color = isCrit ? CritColor : NormalColor;
 
@@ -58,7 +62,7 @@ namespace NeonSurvivor
                 _textMesh = gameObject.AddComponent<TextMesh>();
             }
 
-            _textMesh.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            _textMesh.font = DamageFont;
             _textMesh.anchor = TextAnchor.MiddleCenter;
             _textMesh.alignment = TextAlignment.Center;
             _textMesh.characterSize = 0.12f;

@@ -671,7 +671,7 @@ namespace NeonSurvivor
             rect.anchoredPosition = anchoredPosition;
             rect.sizeDelta = sizeDelta;
             Text text = textObject.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.font = ThemeConfig.Instance != null ? ThemeConfig.Instance.BodyFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             text.fontSize = fontSize;
             text.alignment = alignment;
             text.color = Color.white;

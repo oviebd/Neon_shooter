@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NeonSurvivor.UpgradeCard
   displayName: Lucky Shot
   description: Crit chance +5%
-  icon: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
+  icon: {fileID: 21300000, guid: d8a1663a4de64c268569ca6c31e180e8, type: 3}
   effectType: 5
   value: 0.05

@@ -112,7 +112,7 @@ namespace NeonSurvivor
             iconRect.offsetMin = new Vector2(8f, 8f);
             iconRect.offsetMax = new Vector2(-8f, -8f);
             Text labelText = iconObject.AddComponent<Text>();
-            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            labelText.font = ThemeConfig.Instance != null ? ThemeConfig.Instance.BodyFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             labelText.fontSize = 20;
             labelText.alignment = TextAnchor.MiddleCenter;
             labelText.color = new Color(0.75f, 0.95f, 1f, 1f);
@@ -144,7 +144,7 @@ namespace NeonSurvivor
             chargeRect.anchoredPosition = new Vector2(-6f, -6f);
             chargeRect.sizeDelta = new Vector2(36f, 28f);
             Text chargeText = chargeObject.AddComponent<Text>();
-            chargeText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            chargeText.font = ThemeConfig.Instance != null ? ThemeConfig.Instance.BodyFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             chargeText.fontSize = 22;
             chargeText.alignment = TextAnchor.MiddleCenter;
             chargeText.color = Color.white;

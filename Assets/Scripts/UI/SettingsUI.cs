@@ -8,6 +8,8 @@ namespace NeonSurvivor
         private const float ButtonPressedScale = 0.95f;
         private const float ButtonPressDuration = 0.08f;
 
+        private static ThemeConfig Theme => ThemeConfig.Instance;
+
         public static SettingsUI Instance { get; private set; }
 
         private GameObject _panelRoot;
@@ -110,7 +112,7 @@ namespace NeonSurvivor
             panelRect.offsetMax = Vector2.zero;
 
             Image panelBackground = _panelRoot.AddComponent<Image>();
-            panelBackground.color = new Color(0.03f, 0.05f, 0.1f, 0.94f);
+            panelBackground.color = Theme.BgOverlayDark;
             panelBackground.raycastTarget = true;
 
             CreateHeader(_panelRoot.transform, "Settings", 360f);
@@ -171,11 +173,11 @@ namespace NeonSurvivor
             headerRect.sizeDelta = new Vector2(900f, 100f);
 
             Text headerText = headerObject.AddComponent<Text>();
-            headerText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            headerText.font = Theme.HeaderFont;
             headerText.text = text;
             headerText.fontSize = 60;
             headerText.alignment = TextAnchor.MiddleCenter;
-            headerText.color = Color.white;
+            headerText.color = Theme.TextPrimary;
         }
 
         private static Slider CreateSliderRow(Transform parent, string name, string label, float y)
@@ -201,7 +203,7 @@ namespace NeonSurvivor
             sliderRect.sizeDelta = new Vector2(480f, 40f);
 
             Image background = sliderObject.AddComponent<Image>();
-            background.color = new Color(0.1f, 0.14f, 0.22f, 1f);
+            background.color = Theme.BarTrack;
 
             Slider slider = sliderObject.AddComponent<Slider>();
             slider.minValue = 0f;
@@ -224,7 +226,7 @@ namespace NeonSurvivor
             fillRect.offsetMin = Vector2.zero;
             fillRect.offsetMax = Vector2.zero;
             Image fillImage = fill.AddComponent<Image>();
-            fillImage.color = new Color(0.35f, 0.85f, 1f, 1f);
+            fillImage.color = Theme.NeonCyanBright;
 
             var handleArea = new GameObject("Handle Slide Area");
             handleArea.transform.SetParent(sliderObject.transform, false);
@@ -239,7 +241,7 @@ namespace NeonSurvivor
             RectTransform handleRect = handle.AddComponent<RectTransform>();
             handleRect.sizeDelta = new Vector2(36f, 36f);
             Image handleImage = handle.AddComponent<Image>();
-            handleImage.color = new Color(0.85f, 0.95f, 1f, 1f);
+            handleImage.color = Theme.TextSecondary;
 
             slider.fillRect = fillRect;
             slider.handleRect = handleRect;
@@ -270,10 +272,10 @@ namespace NeonSurvivor
             valueRect.anchoredPosition = new Vector2(200f, 0f);
             valueRect.sizeDelta = new Vector2(200f, 48f);
             Text valueText = valueLabelObject.AddComponent<Text>();
-            valueText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            valueText.font = Theme.BodyFont;
             valueText.fontSize = 28;
             valueText.alignment = TextAnchor.MiddleLeft;
-            valueText.color = new Color(0.75f, 0.9f, 1f, 1f);
+            valueText.color = Theme.TextSecondary;
 
             var toggleObject = new GameObject("Toggle");
             toggleObject.transform.SetParent(rowObject.transform, false);
@@ -285,7 +287,7 @@ namespace NeonSurvivor
             toggleRect.sizeDelta = new Vector2(96f, 48f);
 
             Image background = toggleObject.AddComponent<Image>();
-            background.color = new Color(0.12f, 0.18f, 0.3f, 1f);
+            background.color = Theme.ButtonNormal;
 
             Toggle toggle = toggleObject.AddComponent<Toggle>();
             toggle.targetGraphic = background;
@@ -298,13 +300,10 @@ namespace NeonSurvivor
             checkRect.offsetMin = new Vector2(8f, 8f);
             checkRect.offsetMax = new Vector2(-8f, -8f);
             Image checkmark = checkmarkObject.AddComponent<Image>();
-            checkmark.color = new Color(0.4f, 0.95f, 0.75f, 1f);
+            checkmark.color = Theme.ToggleOn;
             toggle.graphic = checkmark;
 
-            ColorBlock colors = toggle.colors;
-            colors.highlightedColor = new Color(0.2f, 0.28f, 0.45f, 1f);
-            colors.pressedColor = new Color(0.28f, 0.38f, 0.58f, 1f);
-            toggle.colors = colors;
+            toggle.colors = Theme.CreateButtonColors();
 
             return toggle;
         }
@@ -321,11 +320,11 @@ namespace NeonSurvivor
             labelRect.sizeDelta = new Vector2(280f, 48f);
 
             Text labelText = labelObject.AddComponent<Text>();
-            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            labelText.font = Theme.BodyFont;
             labelText.text = text;
             labelText.fontSize = 30;
             labelText.alignment = TextAnchor.MiddleRight;
-            labelText.color = new Color(0.85f, 0.92f, 1f, 1f);
+            labelText.color = Theme.TextSecondary;
         }
 
         private static void CreateButton(
@@ -345,13 +344,10 @@ namespace NeonSurvivor
             buttonRect.sizeDelta = new Vector2(480f, 88f);
 
             Image buttonImage = buttonObject.AddComponent<Image>();
-            buttonImage.color = new Color(0.14f, 0.2f, 0.34f, 0.98f);
+            buttonImage.color = Theme.ButtonNormal;
 
             Button button = buttonObject.AddComponent<Button>();
-            ColorBlock colors = button.colors;
-            colors.highlightedColor = new Color(0.22f, 0.3f, 0.48f, 1f);
-            colors.pressedColor = new Color(0.3f, 0.4f, 0.58f, 1f);
-            button.colors = colors;
+            button.colors = Theme.CreateButtonColors();
             button.onClick.AddListener(onClick);
 
             var labelObject = new GameObject("Label");
@@ -363,11 +359,11 @@ namespace NeonSurvivor
             labelRect.offsetMax = Vector2.zero;
 
             Text labelText = labelObject.AddComponent<Text>();
-            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            labelText.font = Theme.BodyFont;
             labelText.text = label;
             labelText.fontSize = 32;
             labelText.alignment = TextAnchor.MiddleCenter;
-            labelText.color = Color.white;
+            labelText.color = Theme.TextPrimary;
 
             UiButtonPressTween.Ensure(buttonObject, ButtonPressedScale, ButtonPressDuration);
         }

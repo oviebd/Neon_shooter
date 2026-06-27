@@ -30,6 +30,7 @@ namespace NeonSurvivor.Editor
         private const string SplitterConfigPath = ConfigFolder + "/SplitterEnemyConfig.asset";
         private const string SplitlingConfigPath = ConfigFolder + "/SplitlingEnemyConfig.asset";
         private const string UpgradesFolder = ConfigFolder + "/Upgrades";
+        private const string IconsFolder = "Assets/Art/UI/Icons";
         private const string EnemyOutlineMaterialPath = "Assets/Materials/EnemyOutlineMaterial.mat";
         private const string ArenaFloorMaterialPath = "Assets/Materials/ArenaFloorMaterial.mat";
 
@@ -86,7 +87,7 @@ namespace NeonSurvivor.Editor
             EnemyTypeConfig splitterConfig = GetOrCreateSplitterConfig(splitterPrefab);
             EnemyTypeConfig splitlingConfig = GetOrCreateSplitlingConfig(splitlingPrefab);
 
-            UpgradeCard[] upgradeCards = CreateUpgradeCards(orbSprite);
+            UpgradeCard[] upgradeCards = CreateUpgradeCards();
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -119,7 +120,7 @@ namespace NeonSurvivor.Editor
                 "configs in Assets/Config, and upgrade cards in Assets/Config/Upgrades. Save your scene.");
         }
 
-        private static UpgradeCard[] CreateUpgradeCards(Sprite fallbackIcon)
+        private static UpgradeCard[] CreateUpgradeCards()
         {
             return new[]
             {
@@ -129,78 +130,93 @@ namespace NeonSurvivor.Editor
                     "Movement speed +10%",
                     UpgradeEffectType.MoveSpeed,
                     0.1f,
-                    fallbackIcon),
+                    LoadUpgradeIcon("icon_swift_stride.png")),
                 GetOrCreateUpgradeCard(
                     UpgradesFolder + "/FireRate.asset",
                     "Rapid Pulse",
                     "Fire rate +15%",
                     UpgradeEffectType.FireRate,
                     0.15f,
-                    fallbackIcon),
+                    LoadUpgradeIcon("icon_rapid_pulse.png")),
                 GetOrCreateUpgradeCard(
                     UpgradesFolder + "/Damage.asset",
                     "Overcharge",
                     "Damage +15%",
                     UpgradeEffectType.Damage,
                     0.15f,
-                    fallbackIcon),
+                    LoadUpgradeIcon("icon_overcharge.png")),
                 GetOrCreateUpgradeCard(
                     UpgradesFolder + "/MaxHealth.asset",
                     "Reinforced Core",
                     "Max HP +20",
                     UpgradeEffectType.MaxHealth,
                     20f,
-                    fallbackIcon),
+                    LoadUpgradeIcon("icon_reinforced_core.png")),
                 GetOrCreateUpgradeCard(
                     UpgradesFolder + "/PickupRadius.asset",
                     "Magnet Field",
                     "XP pickup radius +0.75",
                     UpgradeEffectType.PickupRadius,
                     0.75f,
-                    fallbackIcon),
+                    LoadUpgradeIcon("icon_magnet_field.png")),
                 GetOrCreateUpgradeCard(
                     UpgradesFolder + "/CritChance.asset",
                     "Lucky Shot",
                     "Crit chance +5%",
                     UpgradeEffectType.CritChance,
                     0.05f,
-                    fallbackIcon),
+                    LoadUpgradeIcon("icon_lucky_shot.png")),
                 GetOrCreateUpgradeCard(
                     UpgradesFolder + "/UnlockShotgun.asset",
                     "Shotgun Blast",
                     "Unlock or level up shotgun (more pellets + damage)",
                     UpgradeEffectType.UnlockShotgun,
                     0f,
-                    fallbackIcon),
+                    LoadUpgradeIcon("icon_shotgun.png")),
                 GetOrCreateUpgradeCard(
                     UpgradesFolder + "/UnlockOrbitBlades.asset",
                     "Orbit Blades",
                     "Unlock or level up orbit blades (more blades + damage)",
                     UpgradeEffectType.UnlockOrbitBlades,
                     0f,
-                    fallbackIcon),
+                    LoadUpgradeIcon("icon_orbit_blades.png")),
                 GetOrCreateUpgradeCard(
                     UpgradesFolder + "/UnlockHomingMissiles.asset",
                     "Homing Missiles",
                     "Unlock homing missiles with AoE explosions",
                     UpgradeEffectType.UnlockHomingMissiles,
                     0f,
-                    fallbackIcon),
+                    LoadUpgradeIcon("icon_homing_missiles.png")),
                 GetOrCreateUpgradeCard(
                     UpgradesFolder + "/UnlockChainLightning.asset",
                     "Chain Lightning",
                     "Unlock chain lightning that arcs between enemies",
                     UpgradeEffectType.UnlockChainLightning,
                     0f,
-                    fallbackIcon),
+                    LoadUpgradeIcon("icon_chain_lightning.png")),
                 GetOrCreateUpgradeCard(
                     UpgradesFolder + "/IronSkin.asset",
                     "Iron Skin",
                     "Flat damage reduction +5",
                     UpgradeEffectType.DamageReduction,
                     5f,
-                    fallbackIcon)
+                    LoadUpgradeIcon("icon_iron_skin.png"))
             };
+        }
+
+        private static Sprite LoadUpgradeIcon(string fileName)
+        {
+            string path = $"{IconsFolder}/{fileName}";
+            Object[] assets = AssetDatabase.LoadAllAssetsAtPath(path);
+            foreach (Object asset in assets)
+            {
+                if (asset is Sprite sprite)
+                {
+                    return sprite;
+                }
+            }
+
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
         private static UpgradeCard GetOrCreateUpgradeCard(

@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NeonSurvivor.UpgradeCard
   displayName: Orbit Blades
   description: Unlock or level up orbit blades (more blades + damage)
-  icon: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
+  icon: {fileID: 21300000, guid: 34462c0af43a4b7998e9b0e1885dac47, type: 3}
   effectType: 7
   value: 0

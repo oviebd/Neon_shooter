@@ -113,8 +113,12 @@ namespace NeonSurvivor
 
         public void TakeDamage(float damage, bool isCrit = false)
         {
+            if (!isActiveAndEnabled)
+            {
+                return;
+            }
+
             _currentHealth -= damage;
-            PlayHitFlash();
             DamageNumberManager.Instance?.Spawn(transform.position, damage, isCrit);
 
             if (_currentHealth <= 0f)
@@ -123,6 +127,7 @@ namespace NeonSurvivor
                 return;
             }
 
+            PlayHitFlash();
             AudioManager.Instance?.PlayEnemyHit();
 
             if (isCrit)
@@ -239,7 +244,7 @@ namespace NeonSurvivor
 
         private void PlayHitFlash()
         {
-            if (spriteRenderer == null)
+            if (spriteRenderer == null || !isActiveAndEnabled)
             {
                 return;
             }
@@ -276,6 +281,7 @@ namespace NeonSurvivor
 
         private void Die(bool lastHitWasCrit = false)
         {
+            StopHitFlash();
             Vector3 deathPosition = transform.position;
 
             if (_canSplit && _spawnDirector != null)

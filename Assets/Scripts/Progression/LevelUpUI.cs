@@ -24,6 +24,8 @@ namespace NeonSurvivor
         [SerializeField] private bool debugAlwaysOfferNewWeapons;
 #endif
 
+        private static ThemeConfig Theme => ThemeConfig.Instance;
+
         private readonly List<UpgradeCard> _currentChoices = new();
         private GameObject _panelRoot;
         private readonly List<Button> _cardButtons = new();
@@ -300,7 +302,7 @@ namespace NeonSurvivor
             panelRect.offsetMax = Vector2.zero;
 
             Image panelBackground = _panelRoot.AddComponent<Image>();
-            panelBackground.color = new Color(0.04f, 0.06f, 0.12f, 0.88f);
+            panelBackground.color = Theme.BgOverlayLevelup;
             panelBackground.raycastTarget = true;
 
             var titleObject = new GameObject("Header");
@@ -313,11 +315,11 @@ namespace NeonSurvivor
             titleRect.sizeDelta = new Vector2(900f, 80f);
 
             Text headerText = titleObject.AddComponent<Text>();
-            headerText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            headerText.font = Theme.HeaderFont;
             headerText.text = "Level Up — Choose One";
             headerText.alignment = TextAnchor.MiddleCenter;
             headerText.fontSize = 42;
-            headerText.color = Color.white;
+            headerText.color = Theme.TextPrimary;
 
             var cardsRow = new GameObject("Cards");
             cardsRow.transform.SetParent(_panelRoot.transform, false);
@@ -513,13 +515,10 @@ namespace NeonSurvivor
             layoutElement.flexibleHeight = 1f;
 
             Image cardBackground = cardObject.AddComponent<Image>();
-            cardBackground.color = new Color(0.12f, 0.16f, 0.28f, 0.95f);
+            cardBackground.color = Theme.ButtonNormal;
 
             Button button = cardObject.AddComponent<Button>();
-            ColorBlock colors = button.colors;
-            colors.highlightedColor = new Color(0.2f, 0.28f, 0.45f, 1f);
-            colors.pressedColor = new Color(0.28f, 0.38f, 0.58f, 1f);
-            button.colors = colors;
+            button.colors = Theme.CreateButtonColors();
 
             var iconObject = new GameObject("Icon");
             iconObject.transform.SetParent(cardObject.transform, false);
@@ -540,10 +539,10 @@ namespace NeonSurvivor
             titleRect.offsetMin = Vector2.zero;
             titleRect.offsetMax = Vector2.zero;
             Text titleText = titleObject.AddComponent<Text>();
-            titleText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            titleText.font = Theme.BodyFont;
             titleText.alignment = TextAnchor.UpperCenter;
             titleText.fontSize = 30;
-            titleText.color = Color.white;
+            titleText.color = Theme.TextPrimary;
 
             var descriptionObject = new GameObject("Description");
             descriptionObject.transform.SetParent(cardObject.transform, false);
@@ -553,10 +552,10 @@ namespace NeonSurvivor
             descriptionRect.offsetMin = Vector2.zero;
             descriptionRect.offsetMax = Vector2.zero;
             Text descriptionText = descriptionObject.AddComponent<Text>();
-            descriptionText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            descriptionText.font = Theme.BodyFont;
             descriptionText.alignment = TextAnchor.UpperCenter;
             descriptionText.fontSize = 22;
-            descriptionText.color = new Color(0.82f, 0.88f, 1f, 1f);
+            descriptionText.color = Theme.TextSecondary;
             descriptionText.horizontalOverflow = HorizontalWrapMode.Wrap;
             descriptionText.verticalOverflow = VerticalWrapMode.Overflow;
 

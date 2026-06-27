@@ -14,6 +14,8 @@ namespace NeonSurvivor
         private const float ButtonPressedScale = 0.95f;
         private const float ButtonPressDuration = 0.08f;
 
+        private static ThemeConfig Theme => ThemeConfig.Instance;
+
         public static GameOverUI Instance { get; private set; }
 
         private GameObject _panelRoot;
@@ -69,9 +71,6 @@ namespace NeonSurvivor
                 _panelRoot.SetActive(false);
             }
         }
-
-        private static readonly Color StatColor = new Color(0.85f, 0.92f, 1f, 1f);
-        private static readonly Color NewBestColor = new Color(1f, 0.85f, 0.25f, 1f);
 
         private readonly struct RunStats
         {
@@ -138,13 +137,13 @@ namespace NeonSurvivor
             if (_timeText != null)
             {
                 _timeText.text = FormatRunStat("Survived", GameManager.FormatTime(0f), stats.NewBestTime);
-                _timeText.color = stats.NewBestTime ? NewBestColor : StatColor;
+                _timeText.color = stats.NewBestTime ? Theme.NewBestGold : Theme.TextSecondary;
             }
 
             if (_killsText != null)
             {
                 _killsText.text = FormatRunStat("Kills", "0", stats.NewBestKills);
-                _killsText.color = stats.NewBestKills ? NewBestColor : StatColor;
+                _killsText.color = stats.NewBestKills ? Theme.NewBestGold : Theme.TextSecondary;
             }
 
             if (_bestTimeText != null)
@@ -152,7 +151,7 @@ namespace NeonSurvivor
                 _bestTimeText.text = stats.BestTime > 0f
                     ? $"Best Time: {GameManager.FormatTime(stats.BestTime)}"
                     : "Best Time: --:--";
-                _bestTimeText.color = StatColor;
+                _bestTimeText.color = Theme.TextSecondary;
             }
 
             if (_bestKillsText != null)
@@ -160,7 +159,7 @@ namespace NeonSurvivor
                 _bestKillsText.text = stats.BestKills > 0
                     ? $"Best Kills: {stats.BestKills}"
                     : "Best Kills: 0";
-                _bestKillsText.color = StatColor;
+                _bestKillsText.color = Theme.TextSecondary;
             }
 
             if (_reviveButton != null)
@@ -330,7 +329,7 @@ namespace NeonSurvivor
             panelRect.offsetMax = Vector2.zero;
 
             Image panelBackground = _panelRoot.AddComponent<Image>();
-            panelBackground.color = new Color(0.03f, 0.05f, 0.1f, 0.92f);
+            panelBackground.color = Theme.BgOverlayDark;
             panelBackground.raycastTarget = true;
 
             CreateHeader(_panelRoot.transform, "Game Over", -120f, 64);
@@ -351,10 +350,10 @@ namespace NeonSurvivor
             hintRect.anchoredPosition = new Vector2(0f, -400f);
             hintRect.sizeDelta = new Vector2(800f, 48f);
             Text hintText = reviveHint.AddComponent<Text>();
-            hintText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            hintText.font = Theme.BodyFont;
             hintText.fontSize = 22;
             hintText.alignment = TextAnchor.MiddleCenter;
-            hintText.color = new Color(0.7f, 0.75f, 0.85f, 1f);
+            hintText.color = Theme.TextMuted;
             hintText.text = "One revive per run via rewarded ad";
         }
 
@@ -417,11 +416,11 @@ namespace NeonSurvivor
             headerRect.sizeDelta = new Vector2(900f, 100f);
 
             Text headerText = headerObject.AddComponent<Text>();
-            headerText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            headerText.font = Theme.HeaderFont;
             headerText.text = text;
             headerText.fontSize = fontSize;
             headerText.alignment = TextAnchor.MiddleCenter;
-            headerText.color = Color.white;
+            headerText.color = Theme.TextPrimary;
         }
 
         private static Text CreateStatText(Transform parent, string name, string text, float y)
@@ -436,11 +435,11 @@ namespace NeonSurvivor
             statRect.sizeDelta = new Vector2(800f, 64f);
 
             Text statText = statObject.AddComponent<Text>();
-            statText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            statText.font = Theme.BodyFont;
             statText.text = text;
             statText.fontSize = 36;
             statText.alignment = TextAnchor.MiddleCenter;
-            statText.color = new Color(0.85f, 0.92f, 1f, 1f);
+            statText.color = Theme.TextSecondary;
             return statText;
         }
 
@@ -456,13 +455,10 @@ namespace NeonSurvivor
             buttonRect.sizeDelta = new Vector2(520f, 88f);
 
             Image buttonImage = buttonObject.AddComponent<Image>();
-            buttonImage.color = new Color(0.14f, 0.2f, 0.34f, 0.98f);
+            buttonImage.color = Theme.ButtonNormal;
 
             Button button = buttonObject.AddComponent<Button>();
-            ColorBlock colors = button.colors;
-            colors.highlightedColor = new Color(0.22f, 0.3f, 0.48f, 1f);
-            colors.pressedColor = new Color(0.3f, 0.4f, 0.58f, 1f);
-            button.colors = colors;
+            button.colors = Theme.CreateButtonColors();
             button.onClick.AddListener(onClick);
 
             var labelObject = new GameObject("Label");
@@ -474,11 +470,11 @@ namespace NeonSurvivor
             labelRect.offsetMax = Vector2.zero;
 
             Text labelText = labelObject.AddComponent<Text>();
-            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            labelText.font = Theme.BodyFont;
             labelText.text = label;
             labelText.fontSize = 32;
             labelText.alignment = TextAnchor.MiddleCenter;
-            labelText.color = Color.white;
+            labelText.color = Theme.TextPrimary;
 
             UiButtonPressTween.Ensure(buttonObject, ButtonPressedScale, ButtonPressDuration);
 
