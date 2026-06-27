@@ -17,6 +17,8 @@ namespace NeonSurvivor
         private readonly List<OrbitBlade> _blades = new();
         private float _orbitAngle;
 
+        public override Color LoadoutIconColor => bladeColor;
+
         public void Configure(Sprite sprite)
         {
             if (sprite != null)

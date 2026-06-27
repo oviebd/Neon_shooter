@@ -7,10 +7,11 @@ namespace NeonSurvivor
     {
         [Header("Chain Lightning")]
         [SerializeField] private ObjectPool arcPool;
-        [SerializeField] private float targetingRange = 16f;
         [SerializeField] private float chainRadius = 3.5f;
         [SerializeField] private int additionalChainTargets = 2;
-        [SerializeField] private string enemyTag = "Enemy";
+        [SerializeField] private Color arcColor = new(0.55f, 0.85f, 1f, 1f);
+
+        public override Color LoadoutIconColor => arcColor;
 
         private static readonly List<Transform> SharedCandidates = new();
         private static readonly List<Transform> SharedHitTargets = new();
@@ -26,6 +27,7 @@ namespace NeonSurvivor
         {
             fireRate = 1.1f;
             damage = 14f;
+            targetingRange = 7.5f;
             level = 1;
             base.Awake();
         }
@@ -33,7 +35,8 @@ namespace NeonSurvivor
         protected override bool TryFire()
         {
             Vector2 origin = FirePoint.position;
-            Transform firstTarget = FindNearestEnemy(origin);
+            Vector3 searchOrigin = transform.root.position;
+            Transform firstTarget = FindNearestEnemyInRange(searchOrigin);
             if (firstTarget == null)
             {
                 return false;
@@ -159,46 +162,6 @@ namespace NeonSurvivor
 
             arc.transform.SetParent(null, true);
             arc.Show(points, arcPool);
-        }
-
-        private Transform FindNearestEnemy(Vector3 searchOrigin)
-        {
-            if (EnemyManager.Instance != null)
-            {
-                Transform registeredTarget = EnemyManager.Instance.GetNearest(searchOrigin, targetingRange);
-                if (registeredTarget != null)
-                {
-                    return registeredTarget;
-                }
-            }
-
-            return FindNearestByTag(searchOrigin);
-        }
-
-        private Transform FindNearestByTag(Vector3 searchOrigin)
-        {
-            GameObject[] enemies = GameObject.FindGameObjectsWithTag(enemyTag);
-            Transform nearest = null;
-            float nearestSqrDistance = targetingRange * targetingRange;
-
-            foreach (GameObject enemy in enemies)
-            {
-                if (!enemy.activeInHierarchy)
-                {
-                    continue;
-                }
-
-                float sqrDistance = ((Vector2)enemy.transform.position - (Vector2)searchOrigin).sqrMagnitude;
-                if (sqrDistance > nearestSqrDistance)
-                {
-                    continue;
-                }
-
-                nearestSqrDistance = sqrDistance;
-                nearest = enemy.transform;
-            }
-
-            return nearest;
         }
     }
 }

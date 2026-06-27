@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace NeonSurvivor
@@ -11,6 +13,8 @@ namespace NeonSurvivor
         [SerializeField] private OrbitBlades orbitBlades;
         [SerializeField] private HomingMissile homingMissile;
         [SerializeField] private ChainLightning chainLightning;
+
+        public event Action OnLoadoutChanged;
 
         private void Awake()
         {
@@ -50,6 +54,37 @@ namespace NeonSurvivor
             SetWeaponEnabled(chainLightning, false);
 
             RefreshWeaponStats();
+            NotifyLoadoutChanged();
+        }
+
+        public void CollectEquippedWeapons(List<Weapon> results)
+        {
+            results.Clear();
+
+            if (pulseGun != null && pulseGun.isActiveAndEnabled)
+            {
+                results.Add(pulseGun);
+            }
+
+            if (shotgun != null && shotgun.enabled)
+            {
+                results.Add(shotgun);
+            }
+
+            if (orbitBlades != null && orbitBlades.enabled)
+            {
+                results.Add(orbitBlades);
+            }
+
+            if (homingMissile != null && homingMissile.enabled)
+            {
+                results.Add(homingMissile);
+            }
+
+            if (chainLightning != null && chainLightning.enabled)
+            {
+                results.Add(chainLightning);
+            }
         }
 
         public void SetShotgunLevel(int level)
@@ -62,6 +97,7 @@ namespace NeonSurvivor
             shotgun.enabled = true;
             shotgun.SetLevel(level);
             RefreshWeaponStats();
+            NotifyLoadoutChanged();
         }
 
         public void SetOrbitBladesLevel(int level)
@@ -74,18 +110,21 @@ namespace NeonSurvivor
             orbitBlades.enabled = true;
             orbitBlades.SetLevel(level);
             RefreshWeaponStats();
+            NotifyLoadoutChanged();
         }
 
         public void UnlockHomingMissiles()
         {
             SetWeaponEnabled(homingMissile, true);
             RefreshWeaponStats();
+            NotifyLoadoutChanged();
         }
 
         public void UnlockChainLightning()
         {
             SetWeaponEnabled(chainLightning, true);
             RefreshWeaponStats();
+            NotifyLoadoutChanged();
         }
 
         public void RefreshWeaponStats()
@@ -107,6 +146,11 @@ namespace NeonSurvivor
             {
                 weapon.enabled = enabled;
             }
+        }
+
+        private void NotifyLoadoutChanged()
+        {
+            OnLoadoutChanged?.Invoke();
         }
     }
 }

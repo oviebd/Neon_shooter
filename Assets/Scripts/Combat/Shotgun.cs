@@ -6,15 +6,15 @@ namespace NeonSurvivor
     {
         [Header("Shotgun")]
         [SerializeField] private ObjectPool bulletPool;
-        [SerializeField] private float targetingRange = 12f;
         [SerializeField] private int basePelletCount = 5;
         [SerializeField] private float baseDamage = 7f;
         [SerializeField] private float spreadAngle = 35f;
         [SerializeField] private ParticleSystem muzzleFlash;
         [SerializeField] private MuzzleFlash muzzleFlashEffect;
-        [SerializeField] private string enemyTag = "Enemy";
 
         private int _pelletCount;
+
+        public override Color LoadoutIconColor => new Color(1f, 0.55f, 0.15f, 1f);
 
         public void Configure(ObjectPool pool, Transform firePointTransform, MuzzleFlash flashEffect)
         {
@@ -31,6 +31,7 @@ namespace NeonSurvivor
         protected override void Awake()
         {
             fireRate = 1.1f;
+            targetingRange = 5.5f;
             level = 1;
             _pelletCount = basePelletCount;
             damage = baseDamage;
@@ -64,7 +65,14 @@ namespace NeonSurvivor
             }
 
             Vector2 origin = FirePoint.position;
-            Vector2 baseDirection = GetAimDirection(origin);
+            Vector3 searchOrigin = transform.root.position;
+            Transform target = FindNearestEnemyInRange(searchOrigin);
+            if (target == null)
+            {
+                return false;
+            }
+
+            Vector2 baseDirection = ((Vector2)target.position - origin).normalized;
             if (baseDirection.sqrMagnitude < 0.001f)
             {
                 return false;
@@ -93,58 +101,6 @@ namespace NeonSurvivor
 
             PlayMuzzleFlash();
             return true;
-        }
-
-        private Vector2 GetAimDirection(Vector2 origin)
-        {
-            Transform target = FindNearestEnemy(origin);
-            if (target != null)
-            {
-                return ((Vector2)target.position - origin).normalized;
-            }
-
-            PlayerMovement movement = transform.root.GetComponent<PlayerMovement>();
-            return movement != null ? movement.LastFacingDirection : Vector2.up;
-        }
-
-        private Transform FindNearestEnemy(Vector3 searchOrigin)
-        {
-            if (EnemyManager.Instance != null)
-            {
-                Transform registeredTarget = EnemyManager.Instance.GetNearest(searchOrigin, targetingRange);
-                if (registeredTarget != null)
-                {
-                    return registeredTarget;
-                }
-            }
-
-            return FindNearestByTag(searchOrigin);
-        }
-
-        private Transform FindNearestByTag(Vector3 searchOrigin)
-        {
-            GameObject[] enemies = GameObject.FindGameObjectsWithTag(enemyTag);
-            Transform nearest = null;
-            float nearestSqrDistance = targetingRange * targetingRange;
-
-            foreach (GameObject enemy in enemies)
-            {
-                if (!enemy.activeInHierarchy)
-                {
-                    continue;
-                }
-
-                float sqrDistance = ((Vector2)enemy.transform.position - (Vector2)searchOrigin).sqrMagnitude;
-                if (sqrDistance > nearestSqrDistance)
-                {
-                    continue;
-                }
-
-                nearestSqrDistance = sqrDistance;
-                nearest = enemy.transform;
-            }
-
-            return nearest;
         }
 
         private static Vector2 Rotate(Vector2 direction, float degrees)

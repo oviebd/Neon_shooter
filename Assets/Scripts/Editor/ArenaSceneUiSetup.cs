@@ -21,6 +21,7 @@ namespace NeonSurvivor.Editor
             EnsurePlayerStats();
             GameHud hud = EnsureGameHud(canvas);
             AbilityHud abilityHud = EnsureAbilityHud(canvas);
+            WeaponLoadoutUI weaponLoadoutUi = EnsureWeaponLoadoutUi(canvas);
             LevelUpUI levelUpUi = EnsureLevelUpUi(canvas);
             EnsureGameOverUi(canvas);
             EnsureScreenFlash(canvas);
@@ -29,6 +30,11 @@ namespace NeonSurvivor.Editor
             if (abilityHud != null)
             {
                 EditorUtility.SetDirty(abilityHud);
+            }
+
+            if (weaponLoadoutUi != null)
+            {
+                EditorUtility.SetDirty(weaponLoadoutUi);
             }
 
             if (hud != null)
@@ -166,6 +172,29 @@ namespace NeonSurvivor.Editor
             AbilityHud abilityHud = hudObject.AddComponent<AbilityHud>();
             abilityHud.Build(canvas);
             return abilityHud;
+        }
+
+        private static WeaponLoadoutUI EnsureWeaponLoadoutUi(Canvas canvas)
+        {
+            WeaponLoadoutUI existing = canvas.GetComponentInChildren<WeaponLoadoutUI>(true);
+            if (existing != null)
+            {
+                existing.Build(canvas);
+                return existing;
+            }
+
+            var hudObject = new GameObject("WeaponLoadoutUI");
+            Undo.RegisterCreatedObjectUndo(hudObject, "Create WeaponLoadoutUI");
+            hudObject.transform.SetParent(canvas.transform, false);
+            RectTransform hudRect = hudObject.AddComponent<RectTransform>();
+            hudRect.anchorMin = Vector2.zero;
+            hudRect.anchorMax = Vector2.one;
+            hudRect.offsetMin = Vector2.zero;
+            hudRect.offsetMax = Vector2.zero;
+
+            WeaponLoadoutUI loadoutUi = hudObject.AddComponent<WeaponLoadoutUI>();
+            loadoutUi.Build(canvas);
+            return loadoutUi;
         }
 
         private static LevelUpUI EnsureLevelUpUi(Canvas canvas)

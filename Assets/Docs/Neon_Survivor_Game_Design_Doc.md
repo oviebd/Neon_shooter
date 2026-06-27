@@ -57,16 +57,18 @@ Weapons inherit from abstract `Weapon` base class. Cooldown-based firing, stats 
 
 | Weapon | Status | Behavior | Notes |
 |---|---|---|---|
-| **Pulse Gun** (starter) | ✅ | 2.5 shots/sec, 10 dmg, range 20, single cyan bullet | Always active |
-| **Shotgun** | ✅ → 🔜 leveling | 1.1 shots/sec, 7 dmg/pellet, 5 pellets, 35° spread, range 12 | 🔜 convert from binary unlock to Lv1–3 (more pellets/damage per level) |
+| **Pulse Gun** (starter) | ✅ → 🔜 range fix | 2.5 shots/sec, 10 dmg, range ~8-9 (was 20), single cyan bullet | Always active. 🔜 shrink range to stay inside camera viewport (~10-unit half-height) so every kill is visibly on-screen, not happening off-screen edge |
+| **Shotgun** | ✅ → 🔜 leveling + range fix | 1.1 shots/sec, 7 dmg/pellet, 5 pellets, 35° spread, range ~5-6 (was 12) | 🔜 convert from binary unlock to Lv1–3. 🔜 shrink range — close-range is the archetype's identity, also differentiates it from Pulse Gun |
 | **Orbit Blades** | ✅ → 🔜 leveling | 9 dmg, 2 blades, radius 1.2, 180°/s, 0.35s hit cooldown/enemy | 🔜 Lv1–3 (more blades/damage per level) |
-| **Homing Missiles** | 🔜 | ~0.6 shots/sec, missile curves toward nearest enemy each frame, AoE explosion on impact | New — high "wow factor" for screenshots |
-| **Chain Lightning** | 🔜 | Hits nearest enemy, arcs to up to 2 more within radius, LineRenderer flash fade ~0.15s | New — most visually distinct weapon |
+| **Homing Missiles** | 🔜 | ~0.6 shots/sec, range ~10-11 (slight reach beyond visible edge — curve/travel time keeps it readable), missile curves toward nearest enemy each frame, AoE explosion on impact | New — high "wow factor" for screenshots. Only weapon allowed to reach slightly past the viewport — "reach" is its identity |
+| **Chain Lightning** | 🔜 | ~range 7-8, hits nearest enemy, arcs to up to 2 more within radius, LineRenderer flash fade ~0.15s | New — most visually distinct weapon. Kept close-range so the player sees the full chain on screen |
 | SMG Spray | 💤 | Very fast fire rate, low damage per hit | Backlog content drop |
 | Laser Beam | 💤 | Continuous piercing beam, bloom-heavy | Backlog content drop |
 | Weapon evolution (max-level combo upgrades) | 💤 | Stretch goal, not in current build pass | Backlog |
 
 **Weapon Manager:** Pulse Gun always active; others unlock via level-up cards, then level up further on repeat picks once the leveling system (🔜) is in.
+
+**🔜 Range/targeting audit:** Current ranges (Pulse Gun 20, Shotgun 12) extend well beyond the camera's visible area (~10-unit half-height), so kills can happen off-screen with no visible cause — breaks the hit/kill feedback loop. Fix: shrink ranges to stay inside or just at the viewport edge (see updated values above), AND audit `Weapon`'s nearest-enemy targeting logic to confirm it actually **holds fire when nothing is within range**, rather than firing at the nearest enemy regardless of distance. Tightening range values alone won't help if the range check isn't enforced before firing.
 
 ---
 
@@ -195,6 +197,7 @@ color = gradient(normalized)   // green → yellow → orange → red
 - Level, XP bar, HP bar, survival timer, kill counter — all implemented.
 - 🔜 Two ability buttons (Dash, Shield) bottom-right with radial cooldown fill, min touch target ~100×100px at 1080×1920 reference resolution.
 - 🔜 Damage numbers layer.
+- 🔜 **Weapon loadout display** — small horizontal row of icons, bottom-left (least crowded open HUD area: top-left has title/level/timer, bottom-center has joystick, bottom-right has ability buttons). Shows all currently-equipped weapons (not a single "active weapon" — every unlocked weapon fires simultaneously, so this is a loadout view, not a weapon-switch indicator). Icon per weapon uses its existing color identity (cyan Pulse Gun, orange Shotgun, purple Orbit Blades, etc.) with small level-pip dots underneath once leveling lands (●●○ = Lv2/3). Icons appear only once unlocked — row grows over a run rather than showing greyed-out locked slots. No cooldown ticks or interactivity — purely informational, brief pop-in scale animation on first unlock/level-up only.
 
 ### Level-Up Panel ✅
 - Pauses game, 3 random upgrade cards, already-owned weapons filtered (🔜 update so weapon cards reappear for leveling instead of being filtered out entirely).
@@ -279,11 +282,11 @@ Player:
   Dash: cooldown=3s, invincibility=0.3s            [new]
   Shield Bubble: absorbs 2 hits, recharge=8s        [new]
 
-Pulse Gun: fireRate=2.5, damage=10, range=20
-Shotgun: fireRate=1.1, damage=7/pellet, 5 pellets, 35° spread, range=12
+Pulse Gun: fireRate=2.5, damage=10, range=8-9 (was 20)            [updated]
+Shotgun: fireRate=1.1, damage=7/pellet, 5 pellets, 35° spread, range=5-6 (was 12)   [updated]
 Orbit Blades: damage=9, 2 blades, radius=1.2, 180°/s, hitCooldown=0.35s
-Homing Missiles: fireRate≈0.6, AoE on impact                          [new]
-Chain Lightning: arcs to up to 2 additional enemies within radius      [new]
+Homing Missiles: fireRate≈0.6, range=10-11, AoE on impact              [new]
+Chain Lightning: range=7-8, arcs to up to 2 additional enemies within radius      [new]
 
 Chaser: HP=30, dmg=10, speed=2.8, xp=1
 Shooter: HP=22, dmg=6 contact / 12 projectile, speed=2.2, stopRange=6, shootInterval=2.2s, xp=2

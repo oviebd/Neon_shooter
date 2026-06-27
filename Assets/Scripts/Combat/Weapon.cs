@@ -12,10 +12,16 @@ namespace NeonSurvivor
         [SerializeField] protected int level = 1;
         [SerializeField] protected Transform firePoint;
 
+        [Header("Targeting")]
+        [SerializeField] protected float targetingRange = 8.5f;
+        [SerializeField] protected string enemyTag = "Enemy";
+
         private float _cooldown;
 
         public int Level => level;
         public bool CanLevelUp => level < MaxLevel;
+        public float TargetingRange => targetingRange;
+        public virtual Color LoadoutIconColor => new Color(0.2f, 1f, 1f, 1f);
 
         protected Transform FirePoint => firePoint != null ? firePoint : transform.root;
 
@@ -96,6 +102,51 @@ namespace NeonSurvivor
             }
 
             return new ShotDamage(totalDamage, isCrit);
+        }
+
+        protected Transform FindNearestEnemyInRange(Vector3 searchOrigin)
+        {
+            if (EnemyManager.Instance != null)
+            {
+                Transform registeredTarget = EnemyManager.Instance.GetNearest(searchOrigin, targetingRange);
+                if (registeredTarget != null)
+                {
+                    return registeredTarget;
+                }
+            }
+
+            return FindNearestEnemyByTag(searchOrigin);
+        }
+
+        protected bool HasEnemyInRange(Vector3 searchOrigin)
+        {
+            return FindNearestEnemyInRange(searchOrigin) != null;
+        }
+
+        private Transform FindNearestEnemyByTag(Vector3 searchOrigin)
+        {
+            GameObject[] enemies = GameObject.FindGameObjectsWithTag(enemyTag);
+            Transform nearest = null;
+            float nearestSqrDistance = targetingRange * targetingRange;
+
+            foreach (GameObject enemy in enemies)
+            {
+                if (!enemy.activeInHierarchy)
+                {
+                    continue;
+                }
+
+                float sqrDistance = ((Vector2)enemy.transform.position - (Vector2)searchOrigin).sqrMagnitude;
+                if (sqrDistance > nearestSqrDistance)
+                {
+                    continue;
+                }
+
+                nearestSqrDistance = sqrDistance;
+                nearest = enemy.transform;
+            }
+
+            return nearest;
         }
     }
 }

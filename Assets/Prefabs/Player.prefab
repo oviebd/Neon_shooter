@@ -194,7 +194,7 @@ MonoBehaviour:
   damage: 10
   firePoint: {fileID: 900000012}
   bulletPool: {fileID: 900000004}
-  targetingRange: 20
+  targetingRange: 8.5
   muzzleFlash: {fileID: 0}
   muzzleFlashEffect: {fileID: 900000023}
   enemyTag: Enemy
